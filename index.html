@@ -1579,6 +1579,142 @@ tbody tr.clickable{cursor:pointer}
   .door[data-goto="schedule"],.door[data-goto="schedule"] *,.tab[data-tab="schedule"],.tab[data-tab="schedule"] *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E %3Crect x='4.5' y='7' width='23' height='22' rx='3' fill='%23F6ECD6' stroke='%23000A20' stroke-width='1.4'/%3E %3Cpath d='M4.5 10a3 3 0 0 1 3-3h17a3 3 0 0 1 3 3v3.5h-23z' fill='%23ECB024' stroke='%23000A20' stroke-width='1.4' stroke-linejoin='round'/%3E %3Cpath d='M11 3.8v5.6M21 3.8v5.6' stroke='%23000A20' stroke-width='2' stroke-linecap='round'/%3E %3Cg fill='%230B1A40'%3E%3Crect x='8.6' y='16' width='3.4' height='3.2' rx='.5'/%3E%3Crect x='14.3' y='16' width='3.4' height='3.2' rx='.5'/%3E%3Crect x='20' y='16' width='3.4' height='3.2' rx='.5'/%3E%3Crect x='8.6' y='21.3' width='3.4' height='3.2' rx='.5'/%3E%3Crect x='14.3' y='21.3' width='3.4' height='3.2' rx='.5'/%3E%3Crect x='20' y='21.3' width='3.4' height='3.2' rx='.5'/%3E%3C/g%3E %3Crect x='20' y='21.3' width='3.4' height='3.2' rx='.5' fill='%23ECB024' stroke='%23000A20' stroke-width='.8'/%3E %3C/svg%3E") 7 6, pointer}
 }
 
+/* ---------- плей-офф: жеребьёвка и сетка ---------- */
+#panel-tournament.is-playoff > .wrap > :not(.sec-head):not(.tour-bar):not(.po){display:none !important}
+.po[hidden]{display:none}
+.po__head{text-align:center; margin:var(--space-2) auto var(--space-6); max-width:640px}
+.po__status{display:inline-flex; align-items:center; gap:9px; margin:0 0 10px; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:700; letter-spacing:.04em; color:var(--cream); background:rgba(246,236,214,.05); box-shadow:0 0 0 1px var(--line-soft)}
+.po__dot{width:8px; height:8px; border-radius:50%; background:var(--muted-2)}
+.po__status--open{color:var(--gold-300); box-shadow:0 0 0 1px rgba(236,176,36,.45)}
+.po__status--open .po__dot{background:var(--gold); animation:pulse 1.4s ease-out infinite}
+.po__status--done .po__dot{background:var(--teal)}
+.po__status--demo{color:var(--night); background:var(--gold-300); box-shadow:none}
+.po__status--demo .po__dot{background:var(--night)}
+.po__title{margin:0; font:700 clamp(28px,5vw,44px)/1.08 var(--font-display); letter-spacing:.04em; text-transform:uppercase; color:var(--cream); text-wrap:balance}
+.po__title em{font-style:normal; color:var(--gold)}
+.po__lead{margin:10px auto 0; max-width:56ch; color:var(--muted); font-size:15px; text-wrap:pretty}
+.po__note{margin:8px 0 0; font-size:13px; color:var(--gold-300)}
+.po__h{display:flex; align-items:center; gap:14px; margin:var(--space-7) 0 var(--space-4); font:600 20px/1.2 var(--font-display); letter-spacing:.08em; text-transform:uppercase; color:var(--cream)}
+.po__h::after{content:''; flex:1; height:1px; background:linear-gradient(90deg,var(--line),transparent)}
+.po__tools{display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:var(--space-4)}
+
+/* панель жребия */
+.po-draw{max-width:520px; margin:0 auto var(--space-6); padding:24px; border-radius:var(--r-xl); text-align:center;
+  background:linear-gradient(170deg, rgba(26,54,128,.72), rgba(5,16,48,.82)); box-shadow:0 0 0 1px rgba(236,176,36,.34), var(--shadow-2), inset 0 1px 0 rgba(246,236,214,.08)}
+.po-draw[hidden]{display:none}
+.po-draw__label{display:block; margin-bottom:10px; font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:rgba(226,200,150,.85)}
+.po-draw__row{display:flex; gap:10px}
+.po-draw__input{flex:1; min-width:0; height:56px; padding:0 14px; border-radius:var(--r-md); border:1px solid rgba(246,236,214,.22); background:rgba(3,11,34,.7); color:var(--cream);
+  font:600 24px/1 var(--font-display); letter-spacing:.2em; text-align:center; text-transform:uppercase}
+.po-draw__input::placeholder{color:rgba(246,236,214,.28)}
+.po-draw__input:focus-visible{outline:3px solid var(--gold); outline-offset:1px; border-color:transparent}
+.po-draw .btn{min-height:56px}
+.po-draw__hint{margin:12px 0 0; font-size:13px; color:var(--muted-2); text-wrap:pretty}
+.po-draw__err{margin:12px 0 0; font-size:14px; font-weight:600; color:#FFC2A8; text-wrap:balance}
+.po-draw__err:empty{margin:0}
+.po-draw__q{margin:0 0 14px; font-size:13px; color:var(--muted)}
+.po-draw__acts{display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:18px}
+.po-draw select{width:100%; height:48px; padding:0 12px; border-radius:var(--r-md); border:1px solid rgba(246,236,214,.22); background:#071743; color:var(--cream)}
+
+/* барабан: полуфиналы проезжают кадрами киноплёнки */
+.po-reel{position:relative; height:128px; margin:18px -24px 0; overflow:hidden; background:rgba(2,8,28,.7);
+  -webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent); mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.po-reel::before,.po-reel::after{content:''; position:absolute; left:0; right:0; height:12px; background:radial-gradient(circle at 8px 50%, rgba(236,176,36,.55) 3px, transparent 3.4px) 0 0/20px 100%}
+.po-reel::before{top:3px}
+.po-reel::after{bottom:3px}
+.po-reel__track{position:absolute; left:50%; top:19px; display:flex; will-change:transform}
+.po-reel__cell{width:108px; height:90px; flex:none; padding:0 5px}
+.po-reel__cell span{display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; border-radius:var(--r-md); background:linear-gradient(170deg,#16327A,#0A1B4A); box-shadow:inset 0 0 0 1px rgba(246,236,214,.14); font:700 46px/1 var(--font-display); color:var(--cream)}
+.po-reel__cell small{margin-top:4px; font:700 9px/1 var(--font-body); letter-spacing:.14em; text-transform:uppercase; color:var(--muted-2)}
+.po-reel__mark{position:absolute; left:50%; top:13px; bottom:13px; width:112px; transform:translateX(-50%); border-radius:14px; box-shadow:0 0 0 2px var(--gold), 0 0 34px -4px rgba(236,176,36,.75); pointer-events:none}
+.po-result__n{margin:4px 0 0; font:700 92px/1 var(--font-display); color:var(--gold); text-shadow:0 0 40px rgba(236,176,36,.55); font-variant-numeric:tabular-nums}
+.po-result__cap{margin:0; font:600 18px/1.2 var(--font-display); letter-spacing:.1em; text-transform:uppercase; color:var(--cream)}
+.po-result{animation:poIn 460ms var(--ease-out) both}
+@keyframes poIn{from{opacity:0; transform:scale(.9)}to{opacity:1; transform:none}}
+
+/* сетка */
+.po-br{display:grid; grid-template-columns:minmax(0,1fr) 44px minmax(0,.92fr) 44px minmax(0,1fr); align-items:stretch}
+.po-br__side{display:grid; grid-template-rows:1fr 1fr}
+.po-br__cell{display:flex; flex-direction:column; justify-content:center; padding:9px 0; min-width:0}
+.po-br__link{width:100%; height:100%; overflow:visible}
+.po-br__link path{fill:none; stroke:rgba(214,168,90,.34); stroke-width:2; vector-effect:non-scaling-stroke}
+.po-br__link path.is-on{stroke:var(--gold); stroke-width:3; filter:drop-shadow(0 0 5px rgba(236,176,36,.8))}
+.po-br__link--r{transform:scaleX(-1)}
+.po-br__center{display:flex; flex-direction:column; justify-content:center; min-width:0}
+.po-sf{position:relative; border-radius:18px; overflow:hidden; background:linear-gradient(170deg, rgba(20,44,108,.62), rgba(4,14,42,.7)); box-shadow:0 0 0 1px rgba(214,168,90,.24), var(--shadow-1), inset 0 1px 0 rgba(246,236,214,.06); transition:box-shadow var(--t-mid) var(--ease)}
+.po-sf::before{content:''; display:block; height:9px; background:rgba(236,176,36,.14) radial-gradient(circle at 7px 50%, rgba(3,14,46,.95) 2.4px, transparent 2.8px) 0 0/16px 100%}
+.po-sf.is-mine{box-shadow:0 0 0 2px var(--gold), 0 18px 44px -18px rgba(236,176,36,.8)}
+.po-sf__top{display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:11px 14px 6px}
+.po-sf__top h4{margin:0; font:600 17px/1.2 var(--font-display); letter-spacing:.1em; text-transform:uppercase; color:var(--gold-300)}
+.po-sf__sum{font-size:12px; color:var(--muted-2); font-variant-numeric:tabular-nums}
+.po-sf__sum b{color:var(--cream)}
+.po-sf__list,.po-final__list,.po-pot__list{list-style:none; margin:0; padding:0}
+.po-sf__list{padding:0 8px 8px}
+.po-slot{display:flex; align-items:center; gap:9px; min-height:48px; padding:5px 6px; border-radius:var(--r-md)}
+.po-slot + .po-slot{box-shadow:0 -1px 0 var(--line-soft)}
+.po-slot .face,.po-pot__row .face{width:30px; height:30px; flex:none; margin:0; border:0; font-size:10px}
+.po-slot__k{flex:none; width:18px; text-align:center; font:600 13px/1 var(--font-display); color:var(--muted-2)}
+.po-slot__name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; font-size:14px}
+.po-slot__pts{flex:none; font:500 15px/1 var(--font-display); letter-spacing:.03em; color:var(--cream); font-variant-numeric:tabular-nums}
+.po-slot--empty .po-slot__ghost{width:30px; height:30px; flex:none; border-radius:50%; outline:1.5px dashed rgba(246,236,214,.3); outline-offset:-1.5px}
+.po-slot--empty .po-slot__name{font-weight:500; font-size:13px; color:var(--muted-2)}
+.po-slot.is-new{animation:poSlot 1600ms var(--ease-out) both}
+@keyframes poSlot{0%{opacity:0; transform:translateX(-14px); background:rgba(236,176,36,.5)}25%{opacity:1; transform:none; background:rgba(236,176,36,.34)}100%{background:transparent}}
+.po-slot.is-win{background:rgba(236,176,36,.18); box-shadow:inset 0 0 0 1px rgba(236,176,36,.55)}
+.po-slot.is-out{opacity:.5}
+.po-sf__date{margin:0; padding:0 14px 11px; font-size:12px; color:var(--muted-2)}
+.po-final{position:relative; padding:20px 12px 14px; border-radius:var(--r-xl); text-align:center;
+  background:radial-gradient(120% 70% at 50% 0%, rgba(236,176,36,.24), transparent 62%), linear-gradient(170deg, rgba(26,52,122,.8), rgba(4,14,42,.85));
+  box-shadow:0 0 0 1.5px rgba(236,176,36,.6), 0 26px 60px -26px rgba(236,176,36,.75), inset 0 1px 0 rgba(246,236,214,.1)}
+.po-final__cup{width:58px; height:58px; margin:0 auto 8px; display:grid; place-items:center; border-radius:50%; color:var(--night); background:linear-gradient(150deg,#FFE9A8,#F2BE3C 45%,#C98A14); box-shadow:0 12px 30px -8px rgba(236,176,36,.9), inset 0 1px 0 rgba(255,255,255,.6)}
+.po-final h4{margin:0; font:700 30px/1.1 var(--font-display); letter-spacing:.16em; text-transform:uppercase; color:var(--gold-300)}
+.po-final__champ{margin:4px 0 10px; font-size:13px; color:var(--muted)}
+.po-final__champ b{display:block; font:600 22px/1.2 var(--font-display); color:var(--cream)}
+.po-final__list{text-align:left}
+
+/* корзины */
+.po-pots{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px}
+.po-pot{padding:14px 10px 8px; border-radius:18px; background:rgba(246,236,214,.03); box-shadow:0 0 0 1px var(--line-soft)}
+.po-pot h4{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:0 4px 8px; font:600 16px/1.2 var(--font-display); letter-spacing:.08em; text-transform:uppercase; color:var(--cream)}
+.po-pot h4 small{font:600 11.5px/1 var(--font-body); letter-spacing:0; text-transform:none; color:var(--muted-2)}
+.po-pot__row{display:flex; align-items:center; gap:8px; min-height:50px; padding:5px 4px}
+.po-pot__row + .po-pot__row{box-shadow:0 -1px 0 var(--line-soft)}
+.po-pot__txt{flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3}
+.po-pot__txt .row-btn{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; font-size:13.5px}
+.po-pot__txt small{font-size:11.5px; color:var(--muted-2); font-variant-numeric:tabular-nums}
+.po-chip{flex:none; min-width:46px; padding:5px 8px; border-radius:999px; text-align:center; font-size:11.5px; font-weight:700; color:var(--night); background:var(--gold-300); font-variant-numeric:tabular-nums}
+.po-chip--wait{color:var(--muted-2); background:transparent; box-shadow:inset 0 0 0 1px var(--line-soft)}
+
+/* правила */
+.po-rules{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin:0; padding:0; list-style:none; counter-reset:po}
+.po-rules li{counter-increment:po; position:relative; padding:16px 16px 16px 58px; border-radius:18px; background:rgba(246,236,214,.03); box-shadow:0 0 0 1px var(--line-soft); font-size:14px; color:var(--muted); text-wrap:pretty}
+.po-rules li::before{content:counter(po); position:absolute; left:16px; top:15px; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font:600 15px/1 var(--font-display); color:var(--gold); box-shadow:inset 0 0 0 1px rgba(236,176,36,.45)}
+.po-rules b{display:block; margin-bottom:3px; color:var(--cream)}
+
+@media (max-width:1024px){
+  .po-br{grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:14px}
+  .po-br__link{display:none}
+  .po-br__side{grid-template-rows:auto auto; align-content:start}
+  .po-br__side--l{grid-column:1; grid-row:1}
+  .po-br__side--r{grid-column:2; grid-row:1}
+  .po-br__center{grid-column:1 / -1; grid-row:2; width:100%; max-width:440px; margin:0 auto}
+  .po-br__center::before{content:''; width:2px; height:30px; margin:4px auto 14px; background:linear-gradient(transparent,var(--gold))}
+  .po-pots{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .po-br{grid-template-columns:minmax(0,1fr)}
+  .po-br__side--r{grid-column:1; grid-row:2}
+  .po-br__center{grid-row:3}
+  .po-br__cell{padding:7px 0}
+  .po-pots{grid-template-columns:minmax(0,1fr)}
+  .po-draw{padding:20px 16px}
+  .po-reel{margin-inline:-16px}
+  .po-draw__row{flex-direction:column}
+  .po-draw__input{flex:none; width:100%}
+  .po-draw__acts .btn{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){.po__status--open .po__dot{animation:none}}
+
 /* ---------- логотип ---------- */
 .brand__logo{display:block; height:44px; width:auto; filter:drop-shadow(0 2px 8px rgba(4,15,48,.6))}
 @media (max-width:380px){.brand__logo{height:38px}}
@@ -2793,6 +2929,8 @@ footer.site-footer .wrap{display:block}
           Поделиться
         </button>
       </div>
+
+      <div class="po" id="playoff" hidden></div>
 
       <div id="tourPodium" class="podium"></div>
 
@@ -4132,7 +4270,7 @@ function plural(n, one, few, many){
 
 /* ---------------- ТУРНИР ---------------- */
 function renderTourSeg(){
-  const opts = [{k:'year', label:'Год 2026'}].concat(DB.seasons.map(s => ({k:s.key, label:s.name})));
+  const opts = [{k:'playoff', label:'Плей-офф'}, {k:'year', label:'Год 2026'}].concat(DB.seasons.map(s => ({k:s.key, label:s.name})));
   if(!DB.seasons.some(x => /осен/i.test(x.name))) opts.push({k:'autumn', label:'Осень 2026', disabled:true});
   $('#tourSeg').innerHTML = '<span class="seg__pill" aria-hidden="true"></span>' + opts.map(o =>
     `<button type="button" data-tour="${o.k}" aria-pressed="${state.tour===o.k}" ${o.disabled?'disabled title="Сезон ещё не сыгран"':''}>${esc(o.label)}</button>`
@@ -4161,6 +4299,10 @@ function podiumHTML(items){
 }
 function renderTournament(){
   const podium = $('#tourPodium'), head = $('#tourHead'), body = $('#tourBody'), note = $('#tourNote');
+  const playoff = state.tour === 'playoff';
+  $('#panel-tournament').classList.toggle('is-playoff', playoff);
+  $('#playoff').hidden = !playoff;
+  if(playoff){ renderFullStats(); poShow(); return; }
   renderTourBento();
   renderHowtoExample();
   renderRace();
@@ -5881,6 +6023,294 @@ async function bdShare(){
 }
 bdInit();
 
+/* ---------------- ПЛЕЙ-ОФФ: жеребьёвка и сетка ---------------- */
+const PLAYOFF = {                 // заполняется по ходу плей-офф
+  dates: ['', '', '', ''],        // даты полуфиналов, 'ГГГГ-ММ-ДД'
+  finalDate: '',
+  winners: [null, null, null, null],   // кто вышел в финал из полуфиналов 1–4
+  champion: null,
+};
+const PLAYOFF_DRAW = {"id":"38e424aef5ba","no":1,"made":"2026-11-28T20:31:41.169Z","balance":3000,"salt":"4tnQLrxhofhCThJNvHF5lw==","iter":200000,"players":[{"seed":1,"name":"Олег Дубовицкий","pts":20295,"pot":1},{"seed":2,"name":"Карим Кадырбаев","pts":19971,"pot":1},{"seed":3,"name":"Олег Долгоруков","pts":19646,"pot":1},{"seed":4,"name":"Павел Бардин","pts":18679,"pot":1},{"seed":5,"name":"Андрей Москаленко","pts":18576,"pot":2},{"seed":6,"name":"Алексей Морозов","pts":18438,"pot":2},{"seed":7,"name":"Денис Минаков","pts":18055,"pot":2},{"seed":8,"name":"Антон Костюкевич","pts":17846,"pot":2},{"seed":9,"name":"Константин Лодин","pts":17514,"pot":3},{"seed":10,"name":"Николай Брага","pts":17293,"pot":3},{"seed":11,"name":"Мария Шилова","pts":16530,"pot":3},{"seed":12,"name":"Равиль Поздняков","pts":16305,"pot":3},{"seed":13,"name":"Александр Ан","pts":16226,"pot":4},{"seed":14,"name":"Мария Арсентьева","pts":14410,"pot":4},{"seed":15,"name":"Павел Баглюк","pts":13173,"pot":4},{"seed":16,"name":"Анна Галашова","pts":12523,"pot":4}],"cards":[{"id":"0ac6881e677427d8a18b969f0678d81f","iv":"2ajgN4ht/JmdjwJK","data":"H+Tgcx5Zb9qky0fMzpOZrheUp82ASNxFoD0rRpMWu1F8Im2rfxNGog=="},{"id":"0f14de6ff0576bd8c1bdb67bf81b3ec5","iv":"WhfXwCAMuc6YAina","data":"Jf8GzMxVO0JX+xR59S5RGNFkmZQ12Y1qNHUvbTzM32RnkFb9JkRHvg=="},{"id":"1b4ef3f2eb533142cec91c4c96285428","iv":"lkpw4NJRCqXO1alp","data":"AglaGtvKAnTUijoA7sMHmT4j1JTsnmzkM3FckeLntsHp3QFBdg58NQ=="},{"id":"1bf06c8432128553460ebfe2753576b0","iv":"NBU4ShlHMU8HTlaH","data":"IubDGXlVJoSYVgyY1Vr0nQgGzU/RvmcCVBQ+DCz5f0xD1PWOFYvfSw=="},{"id":"2ca13bd7bae217fcb504f13170e10787","iv":"U7vM4vATjc/Sfnu2","data":"CkW0lPO/jK/7L8wlZAo+HgC5e3h/VVKqAPO8evzyMrH6LcLEfWnctg=="},{"id":"3937e3c8ee2546a759be218025e3e6d7","iv":"48a3by/NqW0b54rQ","data":"xcbKnLssd4qVY9kt8idPhAXZDaegwnJt7SmMwBAtmSULmXnV3h/FUA=="},{"id":"4f84fbf0f144f13cb7ad93ca18134aad","iv":"sfp5YoKfY5V/p1ZN","data":"6bnvNnHLUuyctJnpxuAVVZyWssKoTuvkRf7t6cwKx5s6oYl7TcA6LQ=="},{"id":"73acc554c06ff9364423e18fb812624a","iv":"Xyfhm6kDH2CmRsJd","data":"Zi+lxHLBqIUZPTC9/vdnGYlGV/ciZzdd/23qRBOrEL3vjf4K8LpTXA=="},{"id":"82da6043636fb1e6018a2664561e4491","iv":"QOehw891662uYhHI","data":"Q6+zAlS7e/4+Ipqz6j+g86bXdxW/g7yBsfgaShER8ThkTtwFJvRGzw=="},{"id":"84ca0f6e5e7e0059291518ec57ca3d7a","iv":"W5PlzsN7wPXC3SX9","data":"fZsW53zPHlQE8+U4gl2CfRZuenu/tA4yg9uybLUi10bKTqypeDvH5A=="},{"id":"9624f606039a3b1db653c0866c33f719","iv":"7LOl1HdhFskD9tO0","data":"nRmg73aFE9M06gsMS4aRuRGZIz1gTXUfG5kzOyRs7YhvmPwNNHP5sg=="},{"id":"b3df7096d056edacc33103ace5a3db66","iv":"fDg1iZFa2dc/LWkR","data":"rV/LNGi8pD37fFChpbh0lG8Cd8ly9lfTYHcWWkC9iHNGvnnkfES1+w=="},{"id":"b4d1bef41bf0cb9b371bf0070c93882a","iv":"3HoAvaiCr/XWRIif","data":"cvA2jncknYKR0SDdS9FGykubZnxCFf265jSXfZcybYGOzWbgiPz3Ag=="},{"id":"dd1e6ed18848bacd589c214a782ef0cd","iv":"3g51eKky7T1ur/+j","data":"iz5OcKNG6AWqdr2u0CQC9jBb+SRoESYp8//HJBDHwFcUSkasGgaXKQ=="},{"id":"f176516a4aa3eec7d52c5f02ff4f36a5","iv":"z+ELxUUnkKAmJUC8","data":"XUeXcx6TAwHsGguGVzZw6rLt2dAIjEIffhxY3cHU2iYnv88nsJyCuw=="},{"id":"f384c6b13de3f1af4c8f4d870fb36163","iv":"oiz3klEK5MfjUkiZ","data":"C677T5pWnAugkuNEs02EM1SQuno6WlsobiL8aAl7Mdg182opRA/K/w=="}],"open":null}; /* жеребьёвка: эту строку переписывает playoff/make-draw.js */
+const PO_BALANCE = 3000;          // пока жеребьёвки нет: для правил и репетиции (как BALANCE в make-draw.js)
+const po = {demo:null, step:'code', me:null, code:'', busy:false, error:'', again:false, hold:false, shown:null, view:'', html:'', mine:null};
+// свой полуфинал, уже открытый кодом на этом устройстве (от прежней жеребьёвки не годится)
+try{ const m = JSON.parse(localStorage.getItem('kinolega.playoff.mine') || 'null'); if(m && m.draw === PLAYOFF_DRAW?.id) po.mine = m; }catch(e){}
+
+function poPreview(status = 'soon'){
+  const players = DB.year.slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999)).slice(0, PLAYOFF_SPOTS)
+    .map((r, i) => ({seed:i + 1, name:r.p, pts:r.pts || 0, pot:Math.floor(i / 4) + 1, group:null}));
+  return {status, no:1, balance:PO_BALANCE, players};
+}
+function poState(){
+  if(po.demo) return po.demo;
+  const d = PLAYOFF_DRAW;
+  if(!d) return poPreview();
+  const group = p => d.open ? d.open[p.seed - 1] : po.mine?.name === p.name ? po.mine.group : null;
+  return {status: d.open ? 'done' : 'open', no:d.no, balance:d.balance, players:d.players.map(p => ({...p, group:group(p)}))};
+}
+
+/* ---- код участника: расшифровывает только его карточку ---- */
+const poNormCode = v => {
+  const ru = {'А':'A','В':'B','Е':'E','К':'K','М':'M','Н':'H','Р':'P','С':'C','Т':'T','У':'Y','Х':'X'};   // похожие буквы из русской раскладки
+  return String(v).toUpperCase().replace(/[АВЕКМНРСТУХ]/g, c => ru[c]).replace(/[^A-Z0-9]/g, '');
+};
+async function poUnseal(code){
+  const d = PLAYOFF_DRAW, bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:bytes(d.salt), iterations:d.iter}, base, 384));
+  const id = Array.from(bits.slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
+  const card = d.cards.find(c => c.id === id);
+  if(!card) return null;
+  const key = await crypto.subtle.importKey('raw', bits.slice(16), 'AES-GCM', false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes(card.iv)}, key, bytes(card.data));
+  return JSON.parse(new TextDecoder().decode(plain));                     // {s: посев, g: полуфинал}
+}
+
+/* ---- отрисовка ---- */
+function poShow(){
+  const box = $('#playoff');
+  if(!box.firstElementChild){
+    box.innerHTML = `<div id="poHead"></div><div class="po-draw" id="poDraw" hidden></div><p class="sr-only" id="poLive" aria-live="polite"></p><div id="poBody"></div>`;
+    box.addEventListener('click', poClick);
+    box.addEventListener('submit', poSubmit);
+    box.addEventListener('input', e => { if(e.target.id === 'poCode') po.code = e.target.value; });
+  }
+  poRender();
+}
+function poRender(){
+  if(po.hold || !$('#poHead')) return;
+  const s = poState();
+  $('#poHead').innerHTML = poHeadHTML(s);
+  // панель жребия перерисовываем только при смене режима — иначе обновление данных стирало бы набранный код
+  const view = [po.demo ? 'demo' : '', s.status, po.step, po.busy, po.error, po.me?.name, po.demo ? s.players.filter(p => p.group).length : ''].join('|');
+  if(view !== po.view){ po.view = view; poRenderDraw(s); }
+  const body = $('#poBody');
+  const filled = new Set(s.players.filter(p => p.group).map(p => p.name + p.group));
+  const fresh = po.shown ? new Set([...filled].filter(k => !po.shown.has(k))) : new Set();
+  const html = poBracketHTML(s, fresh) + poPotsHTML(s) + poRulesHTML(s);
+  if(fresh.size || html !== po.html){ body.innerHTML = html; po.html = html; }
+  po.shown = filled;
+}
+function poHeadHTML(s){
+  const st = po.demo ? ['demo', 'Репетиция · результаты не сохраняются']
+    : s.status === 'done' ? ['done', 'Жеребьёвка завершена']
+    : s.status === 'open' ? ['open', 'Жеребьёвка открыта']
+    : ['soon', 'Жеребьёвка скоро'];
+  const lead = s.status === 'done' ? 'Составы полуфиналов определены. Победитель каждого выходит в финал.'
+    : `16 лучших годового зачёта, 4 полуфинала по 4 игрока. Победитель каждого выходит в финал.${
+      po.demo ? '' : s.status === 'open' ? ' Введите свой код и узнайте полуфинал.' : ' Состав участников пока показан по текущему зачёту.'}`;
+  return `<div class="po__head">
+    <p class="po__status po__status--${st[0]}"><i class="po__dot" aria-hidden="true"></i>${st[1]}</p>
+    <h3 class="po__title">Плей-офф <em>2026</em></h3>
+    <p class="po__lead">${lead}</p>
+    ${s.no > 1 && !po.demo ? `<p class="po__note">Это жеребьёвка №${s.no}: прежние коды отменены.</p>` : ''}
+    ${!po.demo && s.status === 'soon' ? '<div class="po__tools"><button class="btn btn--ghost btn--sm" type="button" data-po="demo">Посмотреть, как это будет</button></div>' : ''}
+  </div>`;
+}
+const poFace = name => `<span class="face face--${faceTone(name)}" aria-hidden="true">${esc(initials(name))}</span>`;
+const poName = (name, cls = '') => `<button class="row-btn ${cls}" type="button" data-open-player="${esc(name)}" aria-haspopup="dialog">${esc(name)}</button>`;
+function poMates(s, me){
+  const mates = s.players.filter(p => p.group === me.group && p.name !== me.name).sort((a,b) => a.pot - b.pot);
+  if(mates.length === 3) return 'Соперники: ' + mates.map(p => `<b>${esc(p.name)}</b>`).join(', ') + '.';
+  if(!po.demo) return 'Соперники появятся в сетке, когда организатор откроет её целиком.';
+  const waiting = [1,2,3,4].filter(k => k !== me.pot && !mates.some(p => p.pot === k));
+  return `${mates.length ? 'Соперники: ' + mates.map(p => `<b>${esc(p.name)}</b>`).join(', ') + '. ' : ''}Ещё ждём: ${waiting.length === 1 ? 'корзина' : 'корзины'} ${waiting.join(', ')}.`;
+}
+function poRenderDraw(s){
+  const box = $('#poDraw');
+  box.hidden = !(po.demo || s.status === 'open' || po.step === 'result');
+  if(box.hidden || po.step === 'spin') return;
+  if(po.step === 'result'){
+    const me = s.players.find(p => p.name === po.me.name) || po.me;
+    box.innerHTML = `<div class="po-result">
+      <p class="po-draw__q">${esc(me.name)} — ${po.again ? 'ваш жребий уже открыт' : 'ваш жребий'}</p>
+      <p class="po-result__n">${me.group}</p><p class="po-result__cap">полуфинал</p>
+      <p class="po-draw__hint">${poMates(s, me)}</p>
+      <div class="po-draw__acts">
+        <button class="btn btn--primary" type="button" data-po="locate" data-group="${me.group}">Показать в сетке</button>
+        <button class="btn btn--ghost" type="button" data-po="reset">${po.demo ? 'Следующий' : 'Готово'}</button>
+      </div></div>`;
+    return;
+  }
+  if(po.demo){
+    const left = s.players.filter(p => !p.group);
+    box.innerHTML = left.length ? `<label class="po-draw__label" for="poDemoWho">Репетиция: за кого тянуть</label>
+      <select id="poDemoWho">${left.map(p => `<option value="${esc(p.name)}">${esc(p.name)} · корзина ${p.pot}</option>`).join('')}</select>
+      <div class="po-draw__acts">
+        <button class="btn btn--primary" type="button" data-po="demo-one">Вытянуть жребий</button>
+        <button class="btn btn--ghost" type="button" data-po="demo-all">Всех сразу</button>
+        <button class="btn btn--ghost" type="button" data-po="demo-exit">Выйти из репетиции</button>
+      </div>`
+    : `<p class="po-draw__q">Репетиция окончена — все 16 распределены.</p>
+      <div class="po-draw__acts">
+        <button class="btn btn--primary" type="button" data-po="demo">Начать заново</button>
+        <button class="btn btn--ghost" type="button" data-po="demo-exit">Выйти из репетиции</button>
+      </div>`;
+    return;
+  }
+  box.innerHTML = `<form id="poForm" novalidate>
+      <label class="po-draw__label" for="poCode">Личный код участника</label>
+      <div class="po-draw__row">
+        <input class="po-draw__input" id="poCode" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="XXXX-XXXX" value="${esc(po.code)}">
+        <button class="btn btn--primary" type="submit" ${po.busy ? 'disabled' : ''} aria-busy="${po.busy}">${po.busy ? 'Проверяем…' : 'Узнать полуфинал'}</button>
+      </div></form>
+    <p class="po-draw__hint">Код участники получают лично. Повторный ввод покажет тот же полуфинал.</p>
+    <p class="po-draw__err" role="alert">${esc(po.error)}</p>`;
+}
+function poSlotHTML(s, p, pot, group, fresh){
+  if(!p) return `<li class="po-slot po-slot--empty"><span class="po-slot__k" aria-hidden="true">${pot}</span><span class="po-slot__ghost" aria-hidden="true"></span><span class="po-slot__name">Корзина ${pot} — ${!po.demo && s.status === 'open' ? 'пока скрыто' : 'ждёт жребия'}</span></li>`;
+  const win = !po.demo && PLAYOFF.winners[group - 1];
+  const cls = [fresh.has(p.name + p.group) ? 'is-new' : '', win ? (win === p.name ? 'is-win' : 'is-out') : ''].join(' ');
+  return `<li class="po-slot ${cls}"><span class="po-slot__k" title="Корзина ${pot}"><span class="sr-only">Корзина </span>${pot}</span>${poFace(p.name)}${poName(p.name, 'po-slot__name')}<span class="po-slot__pts" title="Стартовые очки">${n0(p.pts)}</span></li>`;
+}
+function poSemiHTML(s, g, fresh){
+  const list = s.players.filter(p => p.group === g);
+  const sum = list.reduce((t, p) => t + p.pts, 0), mine = !po.demo && list.some(p => p.name === po.mine?.name);
+  const count = list.length === 4 ? `сумма <b>${n0(sum)}</b>` : !po.demo && s.status === 'open' ? (mine ? 'ваш' : '') : `${list.length} из 4`;
+  return `<div class="po-br__cell"><article class="po-sf${mine ? ' is-mine' : ''}" id="poSf${g}" aria-label="Полуфинал ${g}">
+    <header class="po-sf__top"><h4>Полуфинал ${g}</h4><span class="po-sf__sum">${count}</span></header>
+    <ul class="po-sf__list">${[1,2,3,4].map(k => poSlotHTML(s, list.find(p => p.pot === k), k, g, fresh)).join('')}</ul>
+    ${PLAYOFF.dates[g - 1] ? `<p class="po-sf__date">Игра ${fmtDate(PLAYOFF.dates[g - 1], true)}</p>` : ''}
+  </article></div>`;
+}
+function poBracketHTML(s, fresh){
+  const win = po.demo ? [] : PLAYOFF.winners;
+  const link = (a, b, side) => `<svg class="po-br__link po-br__link--${side}" viewBox="0 0 44 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 25H22V50H44" class="${win[a] ? 'is-on' : ''}"/><path d="M0 75H22V50H44" class="${win[b] ? 'is-on' : ''}"/></svg>`;
+  const finalists = [0,1,2,3].map(i => {
+    const p = win[i] && s.players.find(x => x.name === win[i]);
+    return p ? `<li class="po-slot${PLAYOFF.champion ? (PLAYOFF.champion === p.name ? ' is-win' : ' is-out') : ''}"><span class="po-slot__k" aria-hidden="true">${i + 1}</span>${poFace(p.name)}${poName(p.name, 'po-slot__name')}</li>`
+      : `<li class="po-slot po-slot--empty"><span class="po-slot__k" aria-hidden="true">${i + 1}</span><span class="po-slot__ghost" aria-hidden="true"></span><span class="po-slot__name">Победитель полуфинала ${i + 1}</span></li>`;
+  }).join('');
+  return `<h3 class="po__h">Сетка</h3>
+  <div class="po-br">
+    <div class="po-br__side po-br__side--l">${poSemiHTML(s, 1, fresh)}${poSemiHTML(s, 2, fresh)}</div>
+    ${link(0, 1, 'l')}
+    <div class="po-br__center"><article class="po-final" aria-label="Финал">
+      <div class="po-final__cup" aria-hidden="true"><svg width="30" height="30"><use href="#i-trophy"/></svg></div>
+      <h4>Финал</h4>
+      <p class="po-final__champ">${!po.demo && PLAYOFF.champion ? `Чемпион<b>${esc(PLAYOFF.champion)}</b>` : PLAYOFF.finalDate ? `Игра ${fmtDate(PLAYOFF.finalDate, true)}` : 'четыре победителя полуфиналов'}</p>
+      <ul class="po-final__list">${finalists}</ul>
+    </article></div>
+    ${link(2, 3, 'r')}
+    <div class="po-br__side po-br__side--r">${poSemiHTML(s, 3, fresh)}${poSemiHTML(s, 4, fresh)}</div>
+  </div>`;
+}
+function poPotsHTML(s){
+  if(s.status === 'done' && !po.demo) return '';
+  const wait = !po.demo && s.status === 'open' ? '<span class="po-chip po-chip--wait" title="Полуфинал пока скрыт">?</span>' : '<span class="po-chip po-chip--wait">ждёт</span>';
+  return `<h3 class="po__h">Корзины</h3><div class="po-pots">${[1,2,3,4].map(k => `
+    <section class="po-pot"><h4>Корзина ${k}<small>места ${k * 4 - 3}–${k * 4}</small></h4>
+      <ul class="po-pot__list">${s.players.filter(p => p.pot === k).sort((a,b) => a.seed - b.seed).map(p => `
+        <li class="po-pot__row">${poFace(p.name)}<span class="po-pot__txt">${poName(p.name)}<small>${n0(p.pts)} ${plural(p.pts,'очко','очка','очков')}</small></span>
+          ${p.group ? `<span class="po-chip" title="Полуфинал ${p.group}">ПФ ${p.group}</span>` : wait}</li>`).join('')}
+      </ul></section>`).join('')}</div>`;
+}
+function poRulesHTML(s){
+  const b = s.balance;
+  return `<h3 class="po__h">Правила жеребьёвки</h3><ol class="po-rules">
+    <li><b>Четыре корзины</b>Участники делятся по местам годового зачёта: 1–4, 5–8, 9–12 и 13–16. В каждом полуфинале — по одному игроку из каждой корзины.</li>
+    ${b ? `<li><b>Равные полуфиналы</b>Суммы стартовых очков четырёх полуфиналов различаются не больше чем на ${n0(b)}.</li>` : ''}
+    <li><b>Жребий по личному коду</b>Распределение один раз сделано случайным выбором при создании кодов и зашифровано. Код открывает только свой полуфинал и всегда один и тот же.</li>
+    <li><b>Очки идут дальше</b>Каждый стартует со своим турнирным рейтингом. За неправильные ответы очки отнимаются, результат этапа переносится в финал.</li>
+  </ol>`;
+}
+
+/* ---- действия ---- */
+async function poSubmit(e){
+  e.preventDefault();
+  if(po.busy || !PLAYOFF_DRAW) return;
+  const code = poNormCode($('#poCode').value);
+  const say = msg => { po.busy = false; po.error = msg; poRender(); $('#poCode')?.focus({preventScroll:true}); };
+  po.code = $('#poCode').value;
+  if(code.length !== 8) return say('В коде 8 букв и цифр, например XXXX-XXXX.');
+  if(!window.crypto?.subtle) return say('Этот браузер не может проверить код. Откройте сайт в свежем Chrome, Safari или Firefox.');
+  po.busy = true; po.error = ''; poRender();
+  let card = null;
+  try{ card = await poUnseal(code); }catch(err){ return say('Не получилось проверить код. Обновите страницу и попробуйте ещё раз.'); }
+  const me = card && PLAYOFF_DRAW.players.find(p => p.seed === card.s);
+  if(!me) return say('Такого кода нет. Проверьте буквы и цифры.');
+  po.busy = false; po.code = ''; po.hold = true;               // сетка не должна раскрыть результат раньше барабана
+  po.again = po.mine?.name === me.name;
+  po.me = {...me, group:card.g};
+  po.mine = {draw:PLAYOFF_DRAW.id, name:me.name, group:card.g};
+  try{ localStorage.setItem('kinolega.playoff.mine', JSON.stringify(po.mine)); }catch(err){}
+  await poReveal(card.g, !po.again);
+}
+async function poReveal(group, spin){
+  po.hold = true; po.step = 'spin';
+  const box = $('#poDraw');
+  if(spin && !RM.matches){
+    const W = 108, stop = 24 + group - 1;
+    box.innerHTML = `<p class="po-draw__q">${esc(po.me.name)} тянет жребий…</p>
+      <div class="po-reel" aria-hidden="true"><div class="po-reel__track">${Array.from({length:32}, (_, i) => `<div class="po-reel__cell"><span>${i % 4 + 1}<small>полуфинал</small></span></div>`).join('')}</div><i class="po-reel__mark"></i></div>`;
+    const track = $('.po-reel__track', box);
+    track.style.transform = `translateX(${-W * 1.5}px)`;
+    void track.offsetWidth;
+    track.style.transition = 'transform 4200ms cubic-bezier(.1,.72,.12,1)';
+    track.style.transform = `translateX(${-W * (stop + .5)}px)`;
+    await new Promise(r => setTimeout(r, 4700));
+  }
+  po.hold = false; po.step = 'result'; po.view = ''; po.html = '';
+  poRender();
+  $('#poLive').textContent = `${po.me.name}: полуфинал ${group}`;
+  $('#poDraw .btn')?.focus({preventScroll:true});
+}
+
+/* ---- репетиция: те же правила, что в make-draw.js, но жребий по одному на глазах ---- */
+function poPick(players, seed, balance, random = Math.random){
+  const perms = [];
+  (function walk(head, rest){ if(!rest.length) perms.push(head); rest.forEach((x, i) => walk(head.concat(x), rest.filter((_, j) => j !== i))); })([], [0,1,2,3]);
+  const pots = [1,2,3,4].map(k => players.filter(p => p.pot === k).sort((a,b) => a.seed - b.seed));
+  const [A, B, C, D] = pots.map(pot => perms.filter(perm => pot.every((p, i) => !p.group || p.group - 1 === perm[i]))
+    .map(perm => { const add = [0,0,0,0]; pot.forEach((p, i) => { add[perm[i]] = p.pts; }); return {perm, add}; }));
+  const mePot = pots.findIndex(pot => pot.some(p => p.seed === seed)), meIdx = pots[mePot].findIndex(p => p.seed === seed);
+  const limit = balance > 0 ? balance : Infinity, fit = [0,0,0,0];
+  let best = [0,0,0,0], bestSpread = Infinity;
+  for(const a of A) for(const b of B) for(const c of C) for(const d of D){
+    let lo = Infinity, hi = -Infinity;
+    for(let g = 0; g < 4; g++){ const s = a.add[g] + b.add[g] + c.add[g] + d.add[g]; if(s < lo) lo = s; if(s > hi) hi = s; }
+    const mine = (mePot === 0 ? a : mePot === 1 ? b : mePot === 2 ? c : d).perm[meIdx], spread = hi - lo;
+    if(spread <= limit) fit[mine]++;
+    if(spread < bestSpread){ bestSpread = spread; best = [0,0,0,0]; }
+    if(spread === bestSpread) best[mine]++;
+  }
+  const counts = fit.some(Boolean) ? fit : best;
+  let r = Math.floor(random() * counts.reduce((t, n) => t + n, 0));
+  return counts.findIndex(n => (r -= n) < 0) + 1;
+}
+function poReset(){ po.step = 'code'; po.me = null; po.code = ''; po.error = ''; po.again = false; po.view = ''; po.html = ''; }
+function poDemo(on){
+  poReset(); po.hold = false; po.shown = null;
+  po.demo = on ? poPreview('open') : null;
+  history.replaceState(null, '', '#' + routeFor('tournament'));
+  poRender();
+}
+async function poClick(e){
+  const btn = e.target.closest('[data-po]');
+  if(!btn || btn.disabled) return;
+  const act = btn.dataset.po;
+  if(act === 'demo'){ poDemo(true); $('#poDemoWho')?.focus({preventScroll:true}); }
+  else if(act === 'demo-exit') poDemo(false);
+  else if(act === 'reset'){ poReset(); poRender(); $('#poCode, #poDemoWho')?.focus({preventScroll:true}); }
+  else if(act === 'locate'){
+    const card = $('#poSf' + btn.dataset.group);
+    card?.scrollIntoView({block:'center', behavior: RM.matches ? 'auto' : 'smooth'});
+    card?.animate?.([{transform:'scale(1)'}, {transform:'scale(1.045)'}, {transform:'scale(1)'}], {duration:700, delay:350, easing:'ease-out'});
+  }
+  else if(act === 'demo-one' && !po.hold){
+    const me = po.demo.players.find(p => p.name === $('#poDemoWho').value && !p.group);
+    if(!me) return;
+    const group = poPick(po.demo.players, me.seed, po.demo.balance);
+    po.hold = true; me.group = group; po.me = me; po.again = false;
+    await poReveal(group, true);
+  }
+  else if(act === 'demo-all'){
+    po.demo.players.filter(p => !p.group).sort(() => Math.random() - .5).forEach(p => { p.group = poPick(po.demo.players, p.seed, po.demo.balance); });
+    poRender();
+  }
+}
+
 /* ---------------- tabs ---------------- */
 const TABS = ['games','tournament','rating','schedule','builder'];
 let scrollGuard = 0;
@@ -5936,9 +6366,10 @@ $('.tablist').addEventListener('keydown', e => {
 window.addEventListener('resize', moveInk);
 window.addEventListener('resize', moveSegPill);
 window.addEventListener('resize', sizeMaxScroll);
-/* Адреса: #games · #tournament · #tournament/Зима_2026 · #rating · #schedule · #builder/<имя>~<имя> · #player/<имя> · #game/<пакет>/<№> */
+/* Адреса: #games · #tournament · #tournament/playoff · #tournament/Зима_2026 · #rating · #schedule · #builder/<имя>~<имя> · #player/<имя> · #game/<пакет>/<№> */
 function routeFor(tab){
   if(tab === 'builder' && state.bd.length) return 'builder/' + state.bd.map(encodeURIComponent).join('~');
+  if(tab === 'tournament' && state.tour === 'playoff') return po.demo ? 'tournament/playoff/demo' : 'tournament/playoff';
   return tab === 'tournament' && state.tour !== 'year' ? 'tournament/' + encodeURIComponent(state.tour) : tab;
 }
 function parseRoute(){
@@ -5964,8 +6395,10 @@ function applyRoute({scroll = true} = {}){
   }
   if(!$('#modal').hidden) closeModal({fromHistory:true});
   if(kind === 'tournament'){
-    const key = a && DB.seasons.some(se => se.key === a) ? a : 'year';
-    if(key !== state.tour){ state.tour = key; renderTourSeg(); renderTournament(); }
+    const key = a === 'playoff' || (a && DB.seasons.some(se => se.key === a)) ? a : 'year';
+    const rehearse = key === 'playoff' && b === 'demo' && !po.demo && !PLAYOFF_DRAW;
+    if(rehearse) po.demo = poPreview('open');
+    if(key !== state.tour || rehearse){ state.tour = key; renderTourSeg(); renderTournament(); }
     setTab('tournament', {scroll: scroll && state.tab !== 'tournament', push:false});
     return true;
   }
@@ -6462,7 +6895,7 @@ $('#chronReset').addEventListener('click', () => { state.gmonth = ''; renderGame
 $('#modalShare').addEventListener('click', () => { if(modalShare) shareLink(modalShare); });
 $('#tourShare').addEventListener('click', () => {
   const season = DB.seasons.find(se => se.key === state.tour);
-  const title = season ? `Турнир KinOlega Quiz — ${season.name}` : 'Турнир KinOlega Quiz 2026 — годовой зачёт';
+  const title = season ? `Турнир KinOlega Quiz — ${season.name}` : state.tour === 'playoff' ? 'Плей-офф KinOlega Quiz 2026' : 'Турнир KinOlega Quiz 2026 — годовой зачёт';
   shareLink({route: routeFor('tournament'), title, text: title});
 });
 document.addEventListener('click', e => {
