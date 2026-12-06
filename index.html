@@ -1646,6 +1646,11 @@ tbody tr.clickable{cursor:pointer}
 .po-final__champ b{display:block; font:600 22px/1.2 var(--font-display); color:var(--cream)}
 .po-final__list{text-align:left}
 
+/* видео жеребьёвки */
+.po-video{margin:0; border-radius:var(--r-xl); overflow:hidden; background:#020a24; box-shadow:0 0 0 1.5px rgba(236,176,36,.45), 0 26px 60px -30px rgba(0,0,0,.7)}
+.po-video video{display:block; width:100%; aspect-ratio:16/9; background:#020a24}
+.po-video figcaption{padding:10px 16px 12px; font-size:13px; color:var(--muted); text-align:center}
+
 /* корзины */
 .po-pots{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px}
 .po-pot{padding:14px 10px 8px; border-radius:18px; background:rgba(246,236,214,.03); box-shadow:0 0 0 1px var(--line-soft)}
@@ -6185,7 +6190,7 @@ function poShow(){
 function poRender(){
   if(!$('#poBody')) return;
   const s = poState();
-  const html = poHeadHTML(s) + poBracketHTML(s) + poPotsHTML(s) + poProofHTML(s) + poRulesHTML();
+  const html = poHeadHTML(s) + poBracketHTML(s) + poVideoHTML(s) + poPotsHTML(s) + poProofHTML(s) + poRulesHTML();
   if(html !== po.html){ $('#poBody').innerHTML = html; po.html = html; }
   poCountdown();
 }
@@ -6225,6 +6230,13 @@ function poHeadHTML(s){
     ${s.status === 'waiting' && po.error ? `<p class="po__note">${po.error}</p>` : ''}
     ${s.status === 'done' ? '<div class="po__tools"><button class="btn btn--primary" type="button" data-po="watch">Смотреть жеребьёвку</button></div>' : ''}
   </div>`;
+}
+/* запись показа жребия: появляется, как только жеребьёвка состоялась */
+function poVideoHTML(s){
+  if(s.status !== 'done' && s.status !== 'waiting') return '';
+  return `<h3 class="po__h">Видео жеребьёвки</h3><figure class="po-video">
+    <video controls playsinline preload="none" poster="assets/draw-playoff-poster.jpg" src="assets/draw-playoff.mp4" aria-label="Запись жеребьёвки плей-офф KinOlega Open#1"></video>
+    <figcaption>Так проходил показ жребия: 1 мин 38 с, со звуком</figcaption></figure>`;
 }
 const poFace = name => `<span class="face face--${faceTone(name)}" aria-hidden="true">${esc(initials(name))}</span>`;
 const poName = (name, cls = '') => `<button class="row-btn ${cls}" type="button" data-open-player="${esc(name)}" aria-haspopup="dialog">${esc(name)}</button>`;
