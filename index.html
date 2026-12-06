@@ -1671,6 +1671,10 @@ tbody tr.clickable{cursor:pointer}
 /* отсчёт и проверка честности */
 .po__count{margin:16px 0 0; font:700 clamp(38px,9vw,64px)/1.1 var(--font-display); letter-spacing:.06em; color:var(--gold); font-variant-numeric:tabular-nums}
 .po__when{margin:2px 0 0; font-size:14px; color:var(--cream)}
+.po-easy__lead{margin:0 0 14px; max-width:68ch; font-size:15px; color:var(--muted)}
+.po-easy__lead b{color:var(--cream)}
+.po-easy{margin-bottom:6px; grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:620px){.po-easy{grid-template-columns:1fr}}
 .po-proof{padding:18px; border-radius:18px; background:rgba(246,236,214,.03); box-shadow:0 0 0 1px var(--line-soft); font-size:14px; color:var(--muted)}
 .po-proof p{margin:0 0 10px}
 .po-proof p:last-child{margin:0}
@@ -6288,7 +6292,16 @@ function poPotsHTML(s){
 function poProofHTML(s){
   if(s.status === 'soon') return '';
   const url = `${DRAND.hosts[0]}/public/${s.round}`;
-  const head = `<h3 class="po__h">Проверка честности</h3><div class="po-proof">
+  const done = s.status === 'done';
+  const easy = `<h3 class="po__h">Проверка честности</h3>
+    <p class="po-easy__lead"><b>Простыми словами.</b> Представьте, что кубик бросают на глазах у всего мира: никто не знает заранее, что выпадет, и подкрутить его нельзя. У нас так же, только вместо кубика — случайное число, одно на всех.</p>
+    <ol class="po-rules po-easy">
+      <li><b>Число ничьё</b>Раз в 30 секунд сервис drand выдаёт случайное число, как грань кубика. Его вместе придумывают много разных организаций по всему миру, поэтому ни мы, ни кто-то другой не может ни выбрать его, ни узнать заранее.</li>
+      <li><b>Всё объявлено заранее</b>Список из 16 игроков и время жеребьёвки мы показали до того, как число появилось. Пока числа нет, никто не знает, кто куда попадёт, поэтому подстроить ничего нельзя.</li>
+      <li><b>Считает правило, а не человек</b>Из числа и номера места по готовому правилу получается «билетик» — длинный набор букв и цифр. В каждой корзине игроки выстраиваются по билетикам: первый идёт в полуфинал 1, второй во 2, третий в 3, четвёртый в 4. Одно и то же число всегда даёт один и тот же результат.</li>
+      <li><b>Проверить может каждый</b>${done ? 'Ниже, в «Расчёте по каждому участнику», видны все билетики. Эту таблицу ваш телефон или компьютер только что посчитал сам. А любую строку можно пересчитать самому в любой программе «SHA-256» — получится то же самое.' : 'После жеребьёвки ниже появится таблица со всеми билетиками. Страница посчитает её прямо у вас на устройстве, а любую строку можно пересчитать самому в любой программе «SHA-256».'}</li>
+    </ol>`;
+  const head = easy + `<h3 class="po__h">Данные и расчёт</h3><div class="po-proof">
     <p>Жребий определяет число drand из раунда <b>${s.round}</b>. Он выходит ${poWhen(s.time)}.
     <a href="${url}" target="_blank" rel="noopener">Открыть этот раунд на сайте drand</a>${s.status === 'done' ? '' : ' (до этого времени там будет ошибка)'}.</p>`;
   if(s.status !== 'done') return head + '</div>';
