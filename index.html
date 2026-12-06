@@ -3298,7 +3298,22 @@ footer.site-footer .wrap{display:block}
    KinOlega_2026 / Рейтинг_турниры и листы сезонов — Зима_2026 и далее).
    Ниже — локальный снимок на случай, если таблица недоступна.
    ============================================================ */
-const SNAPSHOT = window.KINOLEGA_SNAPSHOT || null;   // данные — в assets/data.js
+/* Имена, которые на сайте показываются иначе, чем в таблице (по просьбе игрока). Меняются во всех данных:
+   и в сохранённой копии, и при загрузке из таблицы. */
+const NAME_ALIAS = {'Павел Баглюк':'Пол Багдадлян'};
+function applyAliases(x){
+  if(typeof x === 'string') return NAME_ALIAS[x] ?? x;
+  if(Array.isArray(x)){ x.forEach((v, i) => { x[i] = applyAliases(v); }); return x; }
+  if(x && typeof x === 'object'){
+    Object.keys(x).forEach(k => {
+      const v = applyAliases(x[k]), nk = NAME_ALIAS[k] ?? k;
+      if(nk !== k) delete x[k];
+      x[nk] = v;
+    });
+  }
+  return x;
+}
+const SNAPSHOT = applyAliases(window.KINOLEGA_SNAPSHOT || null);   // данные — в assets/data.js
 
 /* Расписание. Добавляйте объекты — вкладка «Расписание игр» заполнится сама.
    { date:'2026-10-04', time:'19:00', title:'Осень#01_01', place:'Бар «Кадр»', note:'Регистрация открыта', url:'https://...' } */
@@ -3572,7 +3587,7 @@ function buildDB(raw){
     });
   }
 
-  return {updated:new Date().toISOString().slice(0,10), games, rating, histCols:pakCols.map(c => c.h), year, seasons, seasonRating, schedule};
+  return applyAliases({updated:new Date().toISOString().slice(0,10), games, rating, histCols:pakCols.map(c => c.h), year, seasons, seasonRating, schedule});
 }
 
 /* ---------------- state ---------------- */
@@ -6104,7 +6119,9 @@ const poRound = ms => Math.ceil((ms / 1000 - DRAND.genesis) / DRAND.period) + 1;
 const poRoundTime = r => (DRAND.genesis + (r - 1) * DRAND.period) * 1000;
 const poWhen = ms => new Date(ms).toLocaleString('ru-RU', {timeZone:'Europe/Moscow', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}) + ' МСК';
 const poPlayers = list => list.map(([name, pts], i) => ({seed:i + 1, name, pts, pot:Math.floor(i / 4) + 1, group:null}));
-const poLive = () => poPlayers(DB.year.slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999)).slice(0, PLAYOFF_SPOTS).map(r => [r.p, r.pts || 0]));
+/* Кто отказался от участия — его место занимает следующий по рейтингу */
+const PLAYOFF_OUT = ['Мария Арсентьева'];
+const poLive = () => poPlayers(DB.year.slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999)).filter(r => !PLAYOFF_OUT.includes(r.p)).slice(0, PLAYOFF_SPOTS).map(r => [r.p, r.pts || 0]));
 function poConfig(){
   const at = Date.parse(PLAYOFF_DRAW.at);
   if(!at || PLAYOFF_DRAW.players?.length !== PLAYOFF_SPOTS) return null;
