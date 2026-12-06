@@ -852,6 +852,19 @@ input.gt-f::-webkit-search-cancel-button{filter:invert(.7)}
 .ticket--tour:hover{border-color:rgba(111,168,168,.45); box-shadow:var(--shadow-2), 0 0 0 1px rgba(111,168,168,.32)}
 .ticket--tour.ticket--featured{border-color:rgba(111,168,168,.42); background:linear-gradient(150deg, rgba(111,168,168,.13), rgba(246,236,214,.02) 55%)}
 
+/* ---------- плашка «жеребьёвка плей-офф» на главной ---------- */
+.po-banner{display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px 14px; width:fit-content; max-width:100%; margin:0 auto 10px; padding:9px 20px; border-radius:999px;
+  background:rgba(4,15,48,.72); box-shadow:0 0 0 1px rgba(236,176,36,.5), 0 8px 28px rgba(0,0,0,.35); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  color:var(--cream); font-size:14px; text-align:center; transition:box-shadow .2s, transform .2s}
+.po-banner[hidden]{display:none}
+.po-banner:hover{box-shadow:0 0 0 1px var(--gold), 0 8px 28px rgba(0,0,0,.35); transform:translateY(-1px)}
+.po-banner .po__dot{background:var(--gold); animation:pulse 1.4s ease-out infinite; flex:none}
+.po-banner b{font-weight:700; color:var(--gold-300)}
+.po-banner__count{font:700 20px/1 var(--font-display); letter-spacing:.06em; color:var(--gold); font-variant-numeric:tabular-nums}
+.po-banner__go{font-weight:700; color:var(--gold-300)}
+@media (max-width:560px){.po-banner{font-size:13px; padding:8px 14px; border-radius:18px}.po-banner__count{font-size:18px}}
+@media (prefers-reduced-motion:reduce){.po-banner .po__dot{animation:none}}
+
 /* ---------- лента свежих событий на главной ---------- */
 .intro__ticker{
   position:relative; width:100%; max-width:1120px; margin:14px auto 0; overflow:hidden; border-radius:999px;
@@ -2710,6 +2723,7 @@ footer.site-footer .wrap{display:block}
       <svg width="18" height="18" aria-hidden="true"><use href="#i-sound-on"/></svg>
     </button>
     <div class="wrap stage__bottom">
+      <a class="po-banner" id="poBanner" href="#tournament/playoff" hidden></a>
       <div class="intro__ticker" id="introTicker" role="region" aria-label="Свежие события" hidden></div>
     </div>
   </section>
@@ -6111,7 +6125,7 @@ const PLAYOFF = {                 // заполняется по ходу пле
 /* Жеребьёвка по публичному случайному числу drand. Заполняется ДО жеребьёвки и после этого не меняется:
    at — время с часовым поясом, например '2026-12-10T20:00:00+03:00';
    players — 16 участников по местам: ['Имя Фамилия', очки]. Пока что-то не задано — «Жеребьёвка скоро». */
-const PLAYOFF_DRAW = {at:'', players:null};
+const PLAYOFF_DRAW = {at:'2026-12-06T20:00:00+03:00', players:[["Олег Дубовицкий",20295],["Карим Кадырбаев",19971],["Олег Долгоруков",19646],["Павел Бардин",18679],["Андрей Москаленко",18576],["Алексей Морозов",18438],["Денис Минаков",18055],["Антон Костюкевич",17846],["Константин Лодин",17514],["Николай Брага",17293],["Мария Шилова",16530],["Равиль Поздняков",16305],["Александр Ан",16226],["Пол Багдадлян",13173],["Анна Галашова",12523],["Нина Ким",12433]]};
 const DRAND = {genesis:1595431050, period:30, hosts:['https://api.drand.sh', 'https://drand.cloudflare.com']};
 const po = {result:null, loading:false, error:'', retryAt:0, waited:false, timer:0, html:'', stage:null};
 
@@ -7228,6 +7242,26 @@ function renderH2HBody(){
     </table></div></div>
     <p class="result-count" style="margin-top:12px">Место — в этой игре; в турнирных играх рядом fОчки, в пакетах — очки.</p>`;
 }
+/* Плашка на главной: отсчёт до жеребьёвки, потом — ссылка на результат (трое суток) */
+function poBanner(){
+  const el = $('#poBanner'), c = poConfig();
+  if(!el) return;
+  const left = c ? Math.ceil((c.time - Date.now()) / 1000) : 0;
+  if(!c || left < -3 * 86400){ el.hidden = true; return; }
+  let html;
+  if(left > 0){
+    const d = Math.floor(left / 86400), two = n => String(n).padStart(2, '0');
+    const t = (d ? d + ' ' + plural(d, 'день', 'дня', 'дней') + ' ' : '') + two(Math.floor(left / 3600) % 24) + ':' + two(Math.floor(left / 60) % 60) + ':' + two(left % 60);
+    html = `<i class="po__dot" aria-hidden="true"></i><span>Жеребьёвка плей-офф · <b>${poWhen(c.time)}</b></span><span class="po-banner__count" role="timer">${t}</span><span class="po-banner__go">Подробнее →</span>`;
+  }else{
+    html = `<i class="po__dot" aria-hidden="true"></i><span><b>Жеребьёвка плей-офф</b> — жребий брошен</span><span class="po-banner__go">Смотреть →</span>`;
+  }
+  if(el.dataset.html !== html){ el.innerHTML = html; el.dataset.html = html; }
+  el.hidden = false;
+}
+setInterval(poBanner, 1000);
+poBanner();
+
 function boot(){
   if(!DB){
     loadLive({silent:true}).then(() => {
