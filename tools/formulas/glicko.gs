@@ -5,10 +5,9 @@
  *
  *  1. ТУРНИРНЫЕ ФОРМАТЫ — пакет KinOlega#13 и сезоны «Зима / Весна / Лето / Осень»
  *     (все отвечают на все вопросы, у всех одни и те же вопросы):
- *       • игровой рейтинг не меняется;
- *       • пакетный рейтинг считается по игровому рейтингу турнира (fОчки) — все участники сравниваются со всеми;
+ *       • игровой и пакетный рейтинги считаются по игровому рейтингу турнира (fОчки) — все участники сравниваются со всеми;
  *       • без множителя K;
- *       • изменение пакетного рейтинга умножается на TOURNAMENT_WEIGHT (проверено на истории: вес 2 лучше 0.5 и 1);
+ *       • изменение обоих рейтингов умножается на TOURNAMENT_WEIGHT (проверено на истории: вес 2 лучше 0.5 и 1);
  *       • сезон учитывается после своей последней игры, когда взвешенные очки уже окончательные.
  *
  *  2. «Предыдущий рейтинг» игрока берётся из текущего хода расчёта, а не поиском по номерам строк:
@@ -445,11 +444,22 @@ function updateGlickoRatings() {
 
   const log = [["Событие", "Дата закрытия", "Игрок", "fОчки", "Пакетный до", "Пакетный после", "Общий до", "Общий после"]];
 
+  // Турнирный формат идёт и в игровой рейтинг: те же результаты и тот же вес, что у пакетного
+  function applyToGameRating(levelData, pointsOf) {
+    const res = calculateRatings(levelData, 'game', tempPlayerStats, p => lastOf(last.game, p),
+      { useK: false, weight: TOURNAMENT_WEIGHT, pointsOf: pointsOf });
+    for (const player in res) {
+      last.game[player] = res[player].rating;
+      tempPlayerStats.game[player] = { rating: res[player].rating, rd: res[player].rd, volatility: res[player].volatility };
+    }
+  }
+
   function applyTournamentSeason(season) {
     const levelData = [];
     season.entries.forEach((e, player) => { ensureStats(player); levelData.push([player, e.f]); });
     const res = calculateRatings(levelData, 'package', tempPlayerStats, p => lastOf(last.pkg, p),
       { useK: false, weight: TOURNAMENT_WEIGHT, pointsOf: row => row[1] });
+    applyToGameRating(levelData, row => row[1]);
     for (const player in res) {
       const pkgBefore = lastOf(last.pkg, player);
       last.pkg[player] = res[player].rating;
@@ -457,7 +467,7 @@ function updateGlickoRatings() {
 
       const ovBefore = has(last.overall, player) ? last.overall[player] : '';
       // Общий рейтинг после сезона. Если игрок начал с турнира и общего рейтинга ещё нет — он появляется:
-      // игровой рейтинг стартовый (пакетов не играл), пакетный — по турниру, без поправки на соперников (как в первом пакете)
+      // игровой и пакетный — по турниру, без поправки на соперников (как в первом пакете)
       let ovAfter = (lastOf(last.game, player) + 1.5 * last.pkg[player]) / 2.5;
       if (ovBefore !== '' && has(lastAvgOpp, player) && !isNaN(lastAvgOpp[player])) ovAfter *= getCoefficient(lastAvgOpp[player]);
       last.overall[player] = ovAfter;
@@ -558,7 +568,10 @@ function updateGlickoRatings() {
     }
 
     if (isTournamentPkg) {
-      // Турнирный формат: игровой рейтинг не меняется, статистика соперников не копится
+      // Турнирный формат: игровой рейтинг считается по тем же fОчки, статистика соперников не копится
+      const gameBefore = {};
+      for (let row of pkg) gameBefore[row[COL.PLAYER]] = lastOf(last.game, row[COL.PLAYER]);
+      if (tour) applyToGameRating(pkg, pkgOpts.pointsOf);
       for (let row of pkg) {
         const player = row[COL.PLAYER];
         const points = parseFloat(row[COL.POINTS]);
@@ -571,7 +584,7 @@ function updateGlickoRatings() {
         const avgOpponentPoints = playerOpponentCount[player] > 0 ? playerOpponentTotalPoints[player] / playerOpponentCount[player] : 0;
         const gameRating = lastOf(last.game, player);
 
-        row[18] = gameRating;
+        row[18] = gameBefore[player];
         row[19] = gameRating;
         row[8] = tempPlayerStats.game[player].volatility;
         row[25] = tempPlayerStats.game[player].rd;
