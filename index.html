@@ -2953,7 +2953,7 @@ footer.site-footer .wrap{display:block}
     <div class="wrap">
       <div class="sec-head">
         <p class="sec-head__eyebrow">Зачёт</p>
-        <h2 class="sec-head__title">Турнир KinOlega 2026</h2>
+        <h2 class="sec-head__title" id="tourTitle">Турнир KinOlega 2026</h2>
         <p class="sec-head__desc">Отборочные сезоны и годовой турнирный рейтинг. 16 лучших по итогам года выходят в плей-офф.</p>
       </div>
 
@@ -3111,7 +3111,7 @@ footer.site-footer .wrap{display:block}
       <div class="sec-head">
         <p class="sec-head__eyebrow">Табель о рангах</p>
         <h2 class="sec-head__title">Сквозной рейтинг</h2>
-        <p class="sec-head__desc">Рейтинг пересчитывается после каждой игры пакета и после каждого турнирного сезона и полуфинала плей-оффа и учитывает силу соперников. Нажмите на строку, чтобы посмотреть карточку игрока: динамику рейтинга и все его игры.</p>
+        <p class="sec-head__desc">Рейтинг пересчитывается после каждой игры пакета и после каждого турнирного сезона и игры плей-оффа и учитывает силу соперников. Нажмите на строку, чтобы посмотреть карточку игрока: динамику рейтинга и все его игры.</p>
       </div>
 
       <details class="fullstats howto" id="ratingHowto">
@@ -3133,7 +3133,7 @@ footer.site-footer .wrap{display:block}
             <li class="howto__step">
               <span class="howto__n" aria-hidden="true">2</span>
               <h3>Пакетный рейтинг</h3>
-              <p>Вопросы в пакете одинаковые, поэтому сравниваются все игроки пакета — даже те, кто не сидел за одним столом. Кто играет пакет позже, сравнивается со всеми, кто сыграл его раньше. Турнирные сезоны и полуфиналы плей-оффа идут только сюда, а не в игровой рейтинг: по fОчки (без гандикапа и минусов, с учётом сложности вопросов) и с двойным весом.</p>
+              <p>Вопросы в пакете одинаковые, поэтому сравниваются все игроки пакета — даже те, кто не сидел за одним столом. Кто играет пакет позже, сравнивается со всеми, кто сыграл его раньше. Турнирные сезоны и игры плей-оффа идут только сюда, а не в игровой рейтинг: по fОчки (без гандикапа и минусов, с учётом сложности вопросов) и с двойным весом.</p>
             </li>
             <li class="howto__step">
               <span class="howto__n" aria-hidden="true">3</span>
@@ -3303,7 +3303,7 @@ footer.site-footer .wrap{display:block}
     <div class="modal__body" id="modalBody"></div>
   </div>
 </div>
-<script src="assets/data.js?v=202612082144"></script>
+<script src="assets/data.js?v=202612082157"></script>
 <script src="assets/packs.js?v=1"></script>
 <script>
 /* ============================================================
@@ -3335,8 +3335,18 @@ const SCHEDULE = [];
    { 'Карим Кадырбаев': 'karim-kadyrbaev.jpg' }. Без фото показываются инициалы. */
 const PLAYER_PHOTOS = {};
 
-const SEASON_COL = /^(Зима|Весна|Лето|Осень|Плейофф)_\d{4}$/;   // события турнирного формата в истории рейтинга
-const isCup = key => String(key).startsWith('Плейофф_');   // пакет полуфинала: в общий рейтинг идёт, в турнирный зачёт — нет
+const SEASON_COL = /^(Зима|Весна|Лето|Осень|Плейофф|Финал)_\d{4}$/;   // события турнирного формата в истории рейтинга
+const isCup = key => /^(Плейофф|Финал)_/.test(String(key));   // пакеты полуфинала и финала: в общий рейтинг идут, в турнирный зачёт — нет
+const isFinal = key => String(key).startsWith('Финал_');
+const cupName = key => (isFinal(key) ? 'Пакет финала ' : 'Пакет полуфинала ') + key.split('_')[1];
+const cupShort = key => isFinal(key) ? 'Ф' : 'ПФ';
+const cupChip = key => (isFinal(key) ? 'Финал ' : 'Плей-офф ') + key.split('_')[1];
+// турнир по годам: 2026 — перенесён из таблицы, следующие годы появляются сами с первой опубликованной игрой
+const seasonYear = se => +se.key.split('_')[1];
+const tourYears = () => { const y = [...new Set(DB.seasons.map(seasonYear))].sort(); return y.length ? y : [2026]; };
+const curYear = () => state.year || tourYears().pop();
+const ySeasons = (y = curYear()) => DB.seasons.filter(se => seasonYear(se) === y);
+const yTable = (y = curYear()) => DB.years?.[y] || (y === 2026 ? DB.year : []);
 const eventList = () => DB.seasons.concat(DB.cup || []);   // сезоны и пакет полуфинала — игры, где все отвечают на всё
 
 /* ---------------- helpers ---------------- */
@@ -3517,9 +3527,9 @@ function observeTickers(root){
 function renderHero(){
   const games = allGames().length;
   const players = DB.rating.filter(r => r.r != null).length;
-  const seasons = DB.seasons.length;
+  const seasons = ySeasons(tourYears().pop()).length;
   $('#ctaGames').innerHTML = `${tickerHTML(games)} ${plural(games,'игра','игры','игр')} в архиве`;
-  $('#ctaTour').textContent = `Год 2026 · ${seasons} ${plural(seasons,'сезон','сезона','сезонов')}`;
+  $('#ctaTour').textContent = `Год ${tourYears().pop()} · ${seasons} ${plural(seasons,'сезон','сезона','сезонов')}`;
   $('#ctaRating').innerHTML = `${tickerHTML(players)} ${plural(players,'игрок','игрока','игроков')}`;
   observeTickers($('.stage__nav'));
   const today = new Date().toISOString().slice(0,10);
@@ -3535,8 +3545,8 @@ function renderHero(){
 /* ---------------- турнирные игры, история рейтинга, штраф ---------------- */
 const nCmp = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'ru', {numeric:true});
 // событие истории рейтинга: «#15» / «KinOlega#15» для пакета, «Лето» / «Турнир · Лето 2026» для сезона
-const histLabel = h => isCup(h) ? 'Плей-офф' : SEASON_COL.test(h) ? h.split('_')[0] : String(h).replace('KinOlega', '');
-const histName  = h => isCup(h) ? 'Пакет полуфинала ' + h.split('_')[1] : SEASON_COL.test(h) ? 'Турнир · ' + h.replace('_', ' ') : h;
+const histLabel = h => isCup(h) ? (isFinal(h) ? 'Финал' : 'Плей-офф') : SEASON_COL.test(h) ? h.split('_')[0] + (h.endsWith('_2026') ? '' : ' ’' + h.slice(-2)) : String(h).replace('KinOlega', '');
+const histName  = h => isCup(h) ? cupName(h) : SEASON_COL.test(h) ? 'Турнир · ' + h.replace('_', ' ') : h;
 // порядок событий — как колонки листа Rating; у старой копии данных без histCols — пакеты по номеру
 function histOrder(){
   if(DB.histCols?.length) return DB.histCols;
@@ -3719,8 +3729,9 @@ function renderTicker(){
     html:`Последняя игра · ${esc(last.paket)} · ${esc(gameTitle(last))} — победа: <b>${esc(last.players[0].p)}</b>`});
   const leader = DB.rating.filter(r => r.r != null).sort((a,b) => b.r - a.r)[0];
   if(leader) items.push({icon:'i-chart', player:leader.p, html:`Лидер рейтинга — <b>${esc(leader.p)}</b> · ${n0(leader.r)}`});
-  const yl = DB.year.slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999))[0];
-  if(yl) items.push({icon:'i-trophy', player:yl.p, html:`Турнир 2026 — впереди <b>${esc(yl.p)}</b> · ${n0(yl.pts)}`});
+  const ty = tourYears().pop();
+  const yl = yTable(ty).slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999))[0];
+  if(yl) items.push({icon:'i-trophy', player:yl.p, html:`Турнир ${ty} — впереди <b>${esc(yl.p)}</b> · ${n0(yl.pts)}`});
   // действующая серия побед: подряд с последней игры игрока
   const byPlayer = new Map();
   every.forEach(g => g.players.forEach(p => { if(!byPlayer.has(p.p)) byPlayer.set(p.p, []); byPlayer.get(p.p).push(p.pos === 1 && g.players.length > 1); }));
@@ -3861,10 +3872,10 @@ function renderPaketChips(){
   kindBox.hidden = !tourGames().length;
   $$('[data-gkind]', kindBox).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gkind === state.gkind)));
   // «Все игры» — пакеты, «Турнир» — сезоны
-  const items = tour ? DB.seasons.map(se => ({k:se.key, label:se.name})) : pakets.map(p => ({k:p, label:p}));
+  const items = tour ? eventList().map(se => ({k:se.key, label:isCup(se.key) ? cupChip(se.key) : se.name})) : pakets.map(p => ({k:p, label:p}));
   $('#paketChips').parentElement.classList.toggle('is-tour', tour);
   $('#paketChips').innerHTML =
-    `<button class="chip${tour ? ' chip--tour' : ''}" type="button" data-paket="all" aria-pressed="${state.paket==='all'}">${tour ? 'Все сезоны' : 'Все пакеты'}</button>` +
+    `<button class="chip${tour ? ' chip--tour' : ''}" type="button" data-paket="all" aria-pressed="${state.paket==='all'}">${tour ? 'Весь турнир' : 'Все пакеты'}</button>` +
     items.map(it => `<button class="chip${tour ? ' chip--tour' : ''}" type="button" data-paket="${esc(it.k)}" aria-pressed="${state.paket===it.k}">${esc(it.label)}</button>`).join('');
   syncPaketScroll();
 }
@@ -4216,10 +4227,16 @@ function plural(n, one, few, many){
 
 /* ---------------- ТУРНИР ---------------- */
 function renderTourSeg(){
-  const opts = [{k:'playoff', label:'Плей-офф'}, {k:'year', label:'Год 2026'}].concat(DB.seasons.map(s => ({k:s.key, label:s.name})));
-  if(!DB.seasons.some(x => /осен/i.test(x.name))) opts.push({k:'autumn', label:'Осень 2026', disabled:true});
+  const picked = DB.seasons.find(s => s.key === state.tour);
+  if(picked) state.year = seasonYear(picked);
+  const y = curYear(), played = ySeasons(y);
+  $('#tourTitle').textContent = `Турнир KinOlega ${state.tour === 'playoff' ? 2026 : y}`;
+  const opts = [{k:'playoff', label:'Плей-офф'}]
+    .concat(tourYears().slice().reverse().map(n => ({k:'year', year:n, label:'Год ' + n})))
+    .concat(played.map(s => ({k:s.key, label:s.name})));
+  if(!played.some(x => /осен/i.test(x.name))) opts.push({k:'autumn', label:'Осень ' + y, disabled:true});
   $('#tourSeg').innerHTML = '<span class="seg__pill" aria-hidden="true"></span>' + opts.map(o =>
-    `<button type="button" data-tour="${o.k}" aria-pressed="${state.tour===o.k}" ${o.disabled?'disabled title="Сезон ещё не сыгран"':''}>${esc(o.label)}</button>`
+    `<button type="button" data-tour="${o.k}"${o.year ? ` data-year="${o.year}"` : ''} aria-pressed="${state.tour===o.k && (!o.year || o.year===y)}" ${o.disabled?'disabled title="Сезон ещё не сыгран"':''}>${esc(o.label)}</button>`
   ).join('');
   moveSegPill();
 }
@@ -4253,7 +4270,7 @@ function renderTournament(){
   renderHowtoExample();
   renderRace();
   if(state.tour === 'year'){
-    const rows = DB.year.slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999));
+    const rows = yTable().slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999));
     const max = Math.max(...rows.map(r => r.pts || 0), 1);
     podium.innerHTML = podiumHTML(rows.map(r => ({name:r.p, value:n0(r.pts), meta:r.pen ? `штраф ${n0(r.pen)}` : 'без штрафов'})));
     head.innerHTML = `<tr>
@@ -4302,8 +4319,8 @@ const PLAYOFF_SPOTS = 16;
 function renderHowtoExample(){
   const box = $('#howtoExample');
   if(!box) return;
-  const leader = DB.year.slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999))[0];
-  const parts = leader ? DB.seasons.map(se => ({se, it: se.items.find(i => i.p === leader.p), n: se.items.length})).filter(x => x.it && x.it.f != null) : [];
+  const leader = yTable().slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999))[0];
+  const parts = leader ? ySeasons().map(se => ({se, it: se.items.find(i => i.p === leader.p), n: se.items.length})).filter(x => x.it && x.it.f != null) : [];
   if(!parts.length){ box.innerHTML = ''; box.hidden = true; return; }
   box.hidden = false;
   const first = parts[0].it;
@@ -4464,14 +4481,14 @@ function renderTourBento(){
   const box = $('#tourBento');
   let tiles = [];
   if(state.tour === 'year'){
-    const rows = DB.year.slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999));
+    const rows = yTable().slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999));
     if(rows.length){
       const [first, second] = rows;
       const clean = rows.filter(r => !r.pen).length;
       const avg = rows.reduce((sum, r) => sum + (r.pts || 0), 0) / rows.length;
       tiles = [
         {label:'Участников', value:tickerHTML(rows.length), icon:'i-users'},
-        {label:'Сезонов сыграно', value:tickerHTML(DB.seasons.length), sub:'из четырёх', icon:'i-calendar', progress:DB.seasons.length / 4},
+        {label:'Сезонов сыграно', value:tickerHTML(ySeasons().length), sub:'из четырёх', icon:'i-calendar', progress:ySeasons().length / 4},
         {label:'Отрыв лидера', value:tickerHTML(Math.max(0, (first.pts || 0) - ((second && second.pts) || 0))),
          sub: second ? `${esc(first.p)} впереди ${esc(second.p)}` : esc(first.p), icon:'i-trophy', wide:true, accent:true},
         {label:'Без штрафов', value:tickerHTML(clean), sub:`${Math.round(clean / rows.length * 100)}% участников`, icon:'i-star', wide:true, progress:clean / rows.length},
@@ -4576,12 +4593,12 @@ function wireHighlight(fig){
 function renderRace(){
   const fig = $('#tourRace');
   if(!fig) return;
-  if(state.tour !== 'year' || !DB.seasons.length || !DB.year.length){ fig.hidden = true; return; }
+  const seasons = ySeasons();
+  if(state.tour !== 'year' || !seasons.length || !yTable().length){ fig.hidden = true; return; }
   fig.hidden = false;
-  const seasons = DB.seasons;
-  const future = seasons.some(se => /осен/i.test(se.name)) ? [] : ['Осень'];
+  const future = ['Зима', 'Весна', 'Лето', 'Осень'].filter(n => !seasons.some(se => se.key.startsWith(n)));
   const cols = seasons.length + future.length;
-  const series = DB.year.slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999)).slice(0, 10)
+  const series = yTable().slice().sort((a,b) => (a.pos ?? 999) - (b.pos ?? 999)).slice(0, 10)
     .map(y => ({name:y.p, pos:y.pos, places: seasons.map(se => se.items.find(i => i.p === y.p)?.pos ?? null)}));
   const maxPlace = Math.max(10, ...series.flatMap(sr => sr.places.filter(Boolean)));
   const W = 640, H = 300, L = 30, R = 20, T = 14, B = 14;
@@ -4934,7 +4951,8 @@ function badgesHTML(name, r, played, hist){
   if(streak >= 3) out.push(['i-trophy', `Серия побед: ${streak}`]);
   const top = DB.games.reduce((m, g) => Math.max(m, ...g.players.map(p => p.pts || 0)), 0);
   if(top > 0 && played.some(x => !x.season && x.me.pts === top)) out.push(['i-star', 'Рекорд очков за игру']);
-  if(DB.seasons.length && DB.seasons.every(se => se.items.some(i => i.p === name))) out.push(['i-calendar', `Все сезоны турнира (${DB.seasons.length})`, 'teal']);
+  tourYears().forEach(y => { const all = ySeasons(y);   // значок — за год, в котором сыграны все четыре сезона
+    if(all.length === 4 && all.every(se => se.items.some(i => i.p === name))) out.push(['i-calendar', `Все сезоны турнира ${y}`, 'teal']); });
   if(r && r.miss === 0) out.push(['i-calendar', 'Без пропусков', 'teal']);
   if(played.length >= 20) out.push(['i-ticket', `${played.length} игр в архиве`]);
   else if(played.length >= 10) out.push(['i-ticket', '10+ игр']);
@@ -4962,8 +4980,8 @@ function participationHTML(name, played, r){
   const recentMissed = recentList.filter(e => !playedSet.has(e)).length;
   const showWindow = r?.miss != null && r.miss === recentMissed;   // подчёркиваем окно, только если оно совпадает с MISSED из таблицы
   const missed = events.filter(e => !playedSet.has(e));
-  const short = e => isCup(e) ? 'ПФ' : SEASON_COL.test(e) ? e.split('_')[0] : e.replace('KinOlega', '');
-  const full = e => isCup(e) ? 'Пакет полуфинала ' + e.split('_')[1] : SEASON_COL.test(e) ? 'Турнир · ' + e.replace('_', ' ') : e;
+  const short = e => isCup(e) ? cupShort(e) : SEASON_COL.test(e) ? e.split('_')[0] : e.replace('KinOlega', '');
+  const full = e => isCup(e) ? cupName(e) : SEASON_COL.test(e) ? 'Турнир · ' + e.replace('_', ' ') : e;
   const chips = events.map((e, i) => {
     const on = playedSet.has(e);
     const cls = ['ev', on ? 'ev--on' : 'ev--off', SEASON_COL.test(e) ? 'ev--season' : '', first >= 0 && i < first ? 'ev--before' : '', showWindow && recent.has(e) ? 'ev--recent' : ''].filter(Boolean).join(' ');
@@ -5777,14 +5795,16 @@ let bdCache = null, bdActive = 0, bdWho = '', bdAdded = '';
 function bdData(){
   if(bdCache?.db === DB) return bdCache;
   const pd = penData();
-  const pkgNames = [...new Set(DB.games.map(g => g.paket))], seasonKeys = DB.seasons.map(se => se.key), known = new Set(pkgNames.concat(seasonKeys));
+  // пакеты плей-оффа предлагаем только когда они отыграны в турнире (все полуфиналы, финал) — раньше их играть на стороне нельзя
+  const free = DB.seasons.concat((DB.cup || []).filter(se => isFinal(se.key) ? PLAYOFF.champion : PLAYOFF.winners.every(Boolean)));
+  const pkgNames = [...new Set(DB.games.map(g => g.paket))], seasonKeys = free.map(se => se.key), known = new Set(pkgNames.concat(seasonKeys));
   let order = (DB.histCols?.length ? DB.histCols : pkgNames.slice().sort(paketOrder).concat(seasonKeys)).filter(e => known.has(e));
   known.forEach(e => { if(!order.includes(e)) order.push(e); });
   order = order.filter(e => !BD_NO_RESULTS.has(e));
   const meta = new Map(order.map(k => [k, {key:k, season:SEASON_COL.test(k), who:new Set(), games:0, first:'', last:''}]));
   const span = (m, d) => { if(!d) return; if(!m.first || d < m.first) m.first = d; if(!m.last || d > m.last) m.last = d; };
   DB.games.forEach(g => { const m = meta.get(g.paket); if(!m) return; m.games++; span(m, g.date); g.players.forEach(p => m.who.add(p.p)); });
-  DB.seasons.forEach(se => {
+  free.forEach(se => {
     const m = meta.get(se.key); if(!m) return;
     const codes = new Set(); se.items.forEach(i => { if(i.game) codes.add(i.game); span(m, i.date); m.who.add(i.p); });
     m.games = codes.size;
@@ -5796,8 +5816,8 @@ function bdData(){
   bdCache = {db:DB, order, meta, people, byName:new Map(people.map(x => [x.p, x]), ), mid, total:sizes.length};
   return bdCache;
 }
-const bdLabel = k => SEASON_COL.test(k) ? k.replace('_', ' ') : k;
-const bdShort = k => SEASON_COL.test(k) ? k.split('_')[0] : k.replace('KinOlega', '');
+const bdLabel = k => isCup(k) ? cupName(k) : SEASON_COL.test(k) ? k.replace('_', ' ') : k;
+const bdShort = k => isCup(k) ? cupShort(k) : SEASON_COL.test(k) ? k.split('_')[0] : k.replace('KinOlega', '');
 function bdPeriod(m){
   if(!m.first) return '';
   const f = m.first.split('-').map(Number), l = m.last.split('-').map(Number);
@@ -5871,7 +5891,7 @@ function bdTableHTML(free){
 function bdCardHTML(m, d, sel){
   const total = d.people.length, open = bdWho === m.key;
   return `<li class="bdp${m.season ? ' bdp--season' : ''}">
-      <div class="bdp__top"><h4 class="bdp__name">${esc(bdLabel(m.key))}</h4><span class="bdp__kind">${m.season ? 'Турнир' : 'Пакет'}</span></div>
+      <div class="bdp__top"><h4 class="bdp__name">${esc(bdLabel(m.key))}</h4><span class="bdp__kind">${isCup(m.key) ? 'Плей-офф' : m.season ? 'Турнир' : 'Пакет'}</span></div>
       <p class="bdp__meta num">${esc(bdPeriod(m))}${m.games ? ` · ${m.games} ${plural(m.games, 'игра', 'игры', 'игр')}` : ''}</p>
       <p class="bdp__meta">Играли ${m.who.size} из ${total}</p>
       <button class="btn btn--ghost btn--sm bdp__btn" type="button" data-bd-who="${esc(m.key)}" aria-expanded="${open}" aria-controls="bdw-${esc(m.key)}"><svg width="17" height="17" aria-hidden="true"><use href="#i-users"/></svg>Кого позвать</button>
@@ -5975,9 +5995,9 @@ bdInit();
 /* ---------------- ПЛЕЙ-ОФФ: жеребьёвка и сетка ---------------- */
 const PLAYOFF = {                 // даты, победители и счёт полуфиналов приходят из опубликованных игр
   dates: ['', '', '', ''], winners: [null, null, null, null], scores: [null, null, null, null],
+  finalDate: '',                  // дату назначенного, но ещё не сыгранного финала можно вписать сюда, 'ГГГГ-ММ-ДД'
+  champion: null, finalScores: null,
   ...(SNAPSHOT?.playoff || {}),
-  finalDate: '',                  // дата финала, 'ГГГГ-ММ-ДД'
-  champion: null,
 };
 /* Жеребьёвка по публичному случайному числу drand. Заполняется ДО жеребьёвки и после этого не меняется:
    at — время с часовым поясом, например '2026-12-10T20:00:00+03:00';
@@ -6112,7 +6132,7 @@ function poBracketHTML(s){
     <path d="M0 25H22V50H44" class="${win[a] ? 'is-on' : ''}"/><path d="M0 75H22V50H44" class="${win[b] ? 'is-on' : ''}"/></svg>`;
   const finalists = [0,1,2,3].map(i => {
     const p = win[i] && s.players.find(x => x.name === win[i]);
-    return p ? `<li class="po-slot${PLAYOFF.champion ? (PLAYOFF.champion === p.name ? ' is-win' : ' is-out') : ''}"><span class="po-slot__k" aria-hidden="true">${i + 1}</span>${poFace(p.name)}${poName(p.name, 'po-slot__name')}${PLAYOFF.scores[i] ? `<span class="po-slot__pts" title="Старт в финале">${n0(PLAYOFF.scores[i][p.name])}</span>` : ''}</li>`
+    return p ? `<li class="po-slot${PLAYOFF.champion ? (PLAYOFF.champion === p.name ? ' is-win' : ' is-out') : ''}"><span class="po-slot__k" aria-hidden="true">${i + 1}</span>${poFace(p.name)}${poName(p.name, 'po-slot__name')}${PLAYOFF.finalScores?.[p.name] != null ? `<span class="po-slot__pts" title="Итог финала">${n0(PLAYOFF.finalScores[p.name])}</span>` : PLAYOFF.scores[i] ? `<span class="po-slot__pts" title="Старт в финале">${n0(PLAYOFF.scores[i][p.name])}</span>` : ''}</li>`
       : `<li class="po-slot po-slot--empty"><span class="po-slot__k" aria-hidden="true">${i + 1}</span><span class="po-slot__ghost" aria-hidden="true"></span><span class="po-slot__name">Победитель полуфинала ${i + 1}</span></li>`;
   }).join('');
   return `<h3 class="po__h">Сетка</h3>
@@ -6403,6 +6423,7 @@ window.addEventListener('resize', sizeMaxScroll);
 function routeFor(tab){
   if(tab === 'builder' && state.bd.length) return 'builder/' + state.bd.map(encodeURIComponent).join('~');
   if(tab === 'tournament' && state.tour === 'playoff') return 'tournament/playoff';
+  if(tab === 'tournament' && state.tour === 'year' && curYear() !== tourYears().pop()) return 'tournament/' + curYear();
   return tab === 'tournament' && state.tour !== 'year' ? 'tournament/' + encodeURIComponent(state.tour) : tab;
 }
 function parseRoute(){
@@ -6429,7 +6450,8 @@ function applyRoute({scroll = true} = {}){
   if(!$('#modal').hidden) closeModal({fromHistory:true});
   if(kind === 'tournament'){
     const key = a === 'playoff' || (a && DB.seasons.some(se => se.key === a)) ? a : 'year';
-    if(key !== state.tour){ state.tour = key; renderTourSeg(); renderTournament(); }
+    const year = /^\d{4}$/.test(a || '') ? +a : null;
+    if(key !== state.tour || (year && year !== curYear())){ state.tour = key; if(year) state.year = year; renderTourSeg(); renderTournament(); }
     setTab('tournament', {scroll: scroll && state.tab !== 'tournament', push:false});
     if(key === 'playoff' && b === 'demo'){ history.replaceState(null, '', '#tournament/playoff'); poRehearse(); }
     return true;
@@ -6495,8 +6517,8 @@ document.addEventListener('click', e => {
   const tour = e.target.closest('[data-tour]');
   if(tour && !tour.disabled){
     state.tour = tour.dataset.tour;
-    $$('#tourSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tour === state.tour));
-    moveSegPill();
+    if(tour.dataset.year) state.year = +tour.dataset.year;
+    renderTourSeg();
     renderTournament();
     history.replaceState(null, '', '#' + routeFor('tournament'));
     return;
@@ -6780,7 +6802,7 @@ function fillStageCaps(games, seasons, players, next){
     c.querySelector('span').textContent = label;
   };
   set('games', games, plural(games, 'игра', 'игры', 'игр'));
-  set('tournament', seasons, plural(seasons, 'сезон', 'сезона', 'сезонов') + ' 2026');
+  set('tournament', seasons, plural(seasons, 'сезон', 'сезона', 'сезонов') + ' ' + tourYears().pop());
   set('rating', players, plural(players, 'игрок', 'игрока', 'игроков'));
   const d = next?.date?.split('-');
   set('schedule', d ? `${d[2]}.${d[1]}` : 'скоро', d ? 'ближайшая' : 'новые игры');
@@ -6884,7 +6906,7 @@ $('#chronReset').addEventListener('click', () => { state.gmonth = ''; renderGame
 $('#modalShare').addEventListener('click', () => { if(modalShare) shareLink(modalShare); });
 $('#tourShare').addEventListener('click', () => {
   const season = DB.seasons.find(se => se.key === state.tour);
-  const title = season ? `Турнир KinOlega Quiz — ${season.name}` : state.tour === 'playoff' ? 'Плей-офф KinOlega Quiz 2026' : 'Турнир KinOlega Quiz 2026 — годовой зачёт';
+  const title = season ? `Турнир KinOlega Quiz — ${season.name}` : state.tour === 'playoff' ? 'Плей-офф KinOlega Quiz 2026' : `Турнир KinOlega Quiz ${curYear()} — годовой зачёт`;
   shareLink({route: routeFor('tournament'), title, text: title});
 });
 document.addEventListener('click', e => {

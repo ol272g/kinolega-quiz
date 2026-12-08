@@ -13,7 +13,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8766
 HOSTS = ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT)
 ALLOWED = ("/organizer/", "/assets/", "/tools/scoring.js")
-EVENT = re.compile(r"^(Плейофф_\d{4}|(Зима|Весна|Лето|Осень)_\d{4}|KinOlega[#_][0-9A-Za-zА-Яа-я#_]{1,20})$")
+EVENT = re.compile(r"^((Плейофф|Финал)_\d{4}|(Зима|Весна|Лето|Осень)_\d{4}|KinOlega[#_][0-9A-Za-zА-Яа-я#_]{1,20})$")
+# название должно подходить к виду игры — опечатка не должна заводить новый «пакет»
+KINDS = {"paket": r"^KinOlega#\d{1,3}$", "season": r"^(Зима|Весна|Лето|Осень)_20\d\d$",
+         "playoff": r"^Плейофф_20\d\d$", "open": r"^Плейофф_20\d\d$", "final": r"^Финал_20\d\d$"}
 LOCK = threading.Lock()
 
 
@@ -28,9 +31,9 @@ def run(*cmd, stdin=None):
 
 def check(record):
     """Грубые ошибки ловим до расчёта."""
-    if record.get("type") not in ("playoff", "open", "season", "paket"):
+    if record.get("type") not in KINDS:
         raise RuntimeError("Не выбрано, что это за игра")
-    if not EVENT.match(str(record.get("event", ""))):
+    if not EVENT.match(str(record.get("event", ""))) or not re.match(KINDS[record["type"]], str(record.get("event", ""))):
         raise RuntimeError("Непонятное название пакета: %r" % record.get("event"))
     if not isinstance(record.get("game"), int) or not 1 <= record["game"] <= 999:
         raise RuntimeError("Номер игры должен быть числом")

@@ -1,6 +1,7 @@
-function calculateTournamentRating() {
+function calculateTournamentRating(year) {
+  year = year || 2026;
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var seasonSheetNames = ['Зима_2026', 'Весна_2026', 'Лето_2026', 'Осень_2026'];
+  var seasonSheetNames = ['Зима_' + year, 'Весна_' + year, 'Лето_' + year, 'Осень_' + year];
 
   // Сбор данных по существующим сезонным листам
   var existingSeasons = [];
@@ -37,9 +38,9 @@ function calculateTournamentRating() {
   });
 
   // Лист для результатов
-  var resultSheet = ss.getSheetByName('KinOlega_2026');
+  var resultSheet = ss.getSheetByName('KinOlega_' + year);
   if (!resultSheet) {
-    resultSheet = ss.insertSheet('KinOlega_2026');
+    resultSheet = ss.insertSheet('KinOlega_' + year);
   }
 
   if (existingSeasons.length === 0) {

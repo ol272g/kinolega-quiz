@@ -9,6 +9,7 @@ const { tournament, sheetRows } = require('./scoring.js');
 
 const ROOT = path.join(__dirname, '..');
 const SEASON = /^(Зима|Весна|Лето|Осень)_\d{4}$/;
+const CUP = /^(Плейофф|Финал)_\d{4}$/;   // пакеты плей-оффа: в общий рейтинг идут, в турнирный зачёт — нет
 const ALIAS_BACK = { 'Пол Багдадлян': 'Павел Баглюк' };   // в данных имя хранится как раньше, сайт меняет при показе
 
 function parseCsv(t) {
@@ -103,7 +104,7 @@ function compute({ root = ROOT, games = loadGames(path.join(root, 'data', 'games
       seen.add(p.name);
     }
     raw[name] = sheetRows(tournament(list.map(g => ({
-      label: g.type === 'playoff' ? 'ПФ' + g.game : `${g.event}_${pad(g.game)}`,
+      label: g.type === 'playoff' ? 'ПФ' + g.game : g.type === 'final' && +g.game === 1 ? 'Финал' : `${g.event}_${pad(g.game)}`,
       date: g.date.split('-').reverse().join('.'), questions: g.questions, players: g.players,
     }))));
   }
@@ -117,7 +118,7 @@ function compute({ root = ROOT, games = loadGames(path.join(root, 'data', 'games
     flush() {},
   };
   const Logger = { log() {} };
-  const names = Object.keys(raw).filter(n => SEASON.test(n) || n.startsWith('Плейофф_'));
+  const names = Object.keys(raw).filter(n => SEASON.test(n) || CUP.test(n));
   // когда появился каждый пакет (первая игра). Самый новый участникам идёт в рейтинг сразу,
   // а пропуском остальным станет, когда появится следующий
   const appeared = {};
@@ -134,11 +135,12 @@ function compute({ root = ROOT, games = loadGames(path.join(root, 'data', 'games
     fs.readFileSync(path.join(__dirname, 'formulas', file), 'utf8') + `\nreturn ${fn};`)(SpreadsheetApp, Logger, names, open, appeared);
   formula('glicko.gs', 'updateGlickoRatings')();
   formula('rating.gs', 'updatePlayerRatings')();
-  formula('tournament.gs', 'calculateTournamentRating')();
+  const years = [...new Set(['2026', ...names.filter(n => SEASON.test(n)).map(n => n.split('_')[1])])].sort();
+  for (const y of years) formula('tournament.gs', 'calculateTournamentRating')(+y);
 
   const out = {};
   const give = n => (sheets[n]?.data || []).map(r => Array.from(r || [], text));
-  for (const n of ['KinOlega_игрыG', 'Rating', 'KinOlega_2026', 'Рейтинг_турниры']) out[n] = give(n);
+  for (const n of ['KinOlega_игрыG', 'Rating', 'Рейтинг_турниры', ...years.map(y => 'KinOlega_' + y)]) out[n] = give(n);
   for (const n of names) out[n] = raw[n];   // листы сезонов — как есть
 
   // сетка плей-оффа: кто с каким счётом вышел из полуфинала
@@ -150,7 +152,13 @@ function compute({ root = ROOT, games = loadGames(path.join(root, 'data', 'games
     playoff.winners[i] = total[0][0];
     playoff.scores[i] = Object.fromEntries(total);
   }
-  return { sheets: out, playoff, open, alerts };
+  for (const g of games.filter(g => g.type === 'final' && +g.game === 1)) {
+    const total = g.players.map(p => [p.name, (p.start || 0) + p.values.reduce((a, b) => a + b, 0)]).sort((a, b) => b[1] - a[1]);
+    playoff.finalDate = g.date;
+    playoff.champion = total[0][0];
+    playoff.finalScores = Object.fromEntries(total);
+  }
+  return { sheets: out, playoff, years, open, alerts };
 }
 
 module.exports = { compute, parseCsv, loadGames };

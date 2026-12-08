@@ -18,7 +18,7 @@ HTML     = "index.html"
 DATA_JS  = "assets/data.js"
 SEASON_NAMES = ["Зима", "Весна", "Лето", "Осень"]
 SEASON_RE = re.compile(r"^(Зима|Весна|Лето|Осень)_(\d{4})$")
-EVENT_COL = re.compile(r"^(Зима|Весна|Лето|Осень|Плейофф)_\d{4}$")   # колонки событий в рейтинге
+EVENT_COL = re.compile(r"^(Зима|Весна|Лето|Осень|Плейофф|Финал)_\d{4}$")   # колонки событий в рейтинге
 SHEETS = {}
 
 
@@ -136,17 +136,25 @@ def build():
             "hist": [{"paket": h, "r": num(r[i])} for i, h in paket_cols if num(r[i]) is not None],
         })
 
-    # --- годовой зачёт ---
-    head, rows = fetch("KinOlega_2026")
-    c = lambda n: col(head, n)
-    year = [{"pos": num(r[c("Место")]), "p": r[c("Имя")].strip(),
-             "pts": num(r[c("tОчки")]), "pen": num(r[c("Штраф")])}
-            for r in rows if r[c("Имя")].strip()]
+    # --- годовые зачёты ---
+    years = {}
+    for y in engine["years"]:
+        try:
+            head, rows = fetch("KinOlega_" + y)
+            c = lambda n: col(head, n)
+            years[y] = [{"pos": num(r[c("Место")]), "p": r[c("Имя")].strip(),
+                         "pts": num(r[c("tОчки")]), "pen": num(r[c("Штраф")])}
+                        for r in rows if r[c("Имя")].strip()]
+        except RuntimeError:
+            years[y] = []
+    year = years["2026"]   # по нему собран плей-офф 2026
 
     # --- сезоны и пакет плей-оффа ---
     order = lambda n: (int(SEASON_RE.match(n).group(2)), SEASON_NAMES.index(SEASON_RE.match(n).group(1)))
     seasons = [event_block(n, n.replace("_", " ")) for n in sorted(filter(SEASON_RE.match, SHEETS), key=order)]
-    cup = [event_block(n, "Пакет полуфинала " + n.split("_")[1]) for n in sorted(SHEETS) if n.startswith("Плейофф_")]
+    cup_title = lambda n: ("Пакет полуфинала " if n.startswith("Плейофф_") else "Пакет финала ") + n.split("_")[1]
+    cups = [n for n in SHEETS if re.match(r"^(Плейофф|Финал)_\d{4}$", n)]   # по годам, полуфиналы раньше финала
+    cup = [event_block(n, cup_title(n)) for n in sorted(cups, key=lambda n: (n.split("_")[1], n.startswith("Финал")))]
 
     # --- общий рейтинг до/после турнирного сезона (лист пишет Apps Script) ---
     season_rating = {}
@@ -166,7 +174,7 @@ def build():
         schedule = json.load(f)
 
     return {"updated": datetime.date.today().isoformat(), "open": engine["open"], "games": games,
-            "rating": rating, "histCols": hist_cols, "year": year, "seasons": seasons,
+            "rating": rating, "histCols": hist_cols, "year": year, "years": years, "seasons": seasons,
             "seasonRating": season_rating, "schedule": schedule,
             "cup": cup, "playoff": engine["playoff"]}
 

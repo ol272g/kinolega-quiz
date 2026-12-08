@@ -321,7 +321,7 @@ function updatePlayerRatings() {
   // Пакет полуфинала стоит в ряду по дате появления: его могут доигрывать и намного позже.
   let events = uniquePackages.map(pkg => ({ name: pkg, season: false, time: packageFirstGame[pkg] !== undefined ? packageFirstGame[pkg] : 0 }))
     .concat(Object.keys(seasonPlayers).map(season => ({ name: season, season: true,
-      time: season.indexOf('Плейофф_') === 0 ? APPEARED[season] : seasonClose[season] })))
+      time: /^(Плейофф|Финал)_/.test(season) ? APPEARED[season] : seasonClose[season] })))
     .filter(e => !OPEN_EVENTS.includes(e.name))
     .sort((a, b) => a.time - b.time);
   let recentEvents = MISSED_WINDOW > 0 ? events.slice(-MISSED_WINDOW) : events;
