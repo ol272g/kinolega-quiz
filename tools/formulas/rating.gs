@@ -15,6 +15,14 @@
 // Сколько последних событий (пакетов и сезонов) смотреть при подсчёте пропусков; 0 — все события
 const MISSED_WINDOW = 10;
 
+// На какую долю снижается рейтинг за пропуски. До 5 пропусков — прежняя формула (3 → 1%, 5 → 2%),
+// с 6-го — ещё по 2% за каждый, не больше 12% (решение автора 8 декабря 2026)
+function missShare(missed) {
+  if (missed <= 2) return 0;
+  const old = x => 1 - 1 / (0.0001 * x * x + 0.0052 * x + 0.9934);
+  return missed <= 5 ? old(missed) : old(5) + 0.02 * (Math.min(missed, 10) - 5);
+}
+
 function updatePlayerRatings() {
   let spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
 
@@ -331,20 +339,7 @@ function updatePlayerRatings() {
     let missed = recentEvents.filter(e => !took(player, e)).length;
     playerData[player].missedPackages = missed;
 
-    if (missed > 2) {
-      let x = Math.min(missed, 10); // Кап на 10 пакетов
-      let decayFactor = 0.0001 * x * x + 0.0052 * x + 0.9934;
-      let originalRating = playerData[player].lastRating || 0;
-      playerData[player].decayedRating = originalRating / decayFactor;
-
-      if (originalRating > 0) {
-        Logger.log(`DECAY: ${player} — пропущено ${missed} пакетов (x=${x}), ` +
-          `фактор=${decayFactor.toFixed(6)}, ` +
-          `рейтинг: ${originalRating} → ${playerData[player].decayedRating.toFixed(2)}`);
-      }
-    } else {
-      playerData[player].decayedRating = playerData[player].lastRating || 0;
-    }
+    playerData[player].decayedRating = (playerData[player].lastRating || 0) * (1 - missShare(missed));
   });
 
   // 6. Данные для вывода

@@ -1295,6 +1295,16 @@ tbody tr.clickable{cursor:pointer}
 .ev-key--off{box-shadow:inset 0 0 0 1px rgba(246,236,214,.35)}
 .ev-key--before{box-shadow:inset 0 0 0 1px rgba(246,236,214,.35); opacity:.45}
 .miss__note{margin:6px 0 0; font-size:12.5px; color:var(--muted)}
+.rt-pen{display:block; margin-top:3px; font-family:var(--font-body); font-size:11.5px; font-weight:600; color:#F2A08F; white-space:nowrap}
+.pen{display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; margin:0 0 16px; padding:12px 16px; border-radius:14px; background:rgba(232,120,98,.1); box-shadow:inset 0 0 0 1px rgba(232,120,98,.35)}
+.pen--ok{background:rgba(111,168,168,.12); box-shadow:inset 0 0 0 1px rgba(111,168,168,.4)}
+.pen__big{margin:0; font-size:30px; line-height:1; font-weight:800; color:#F2A08F; font-variant-numeric:tabular-nums}
+.pen__txt{flex:1 1 240px; margin:0; font-size:13.5px; line-height:1.45}
+.pen__txt p{margin:6px 0 0}
+.pen__back{color:#9FD3C7}
+.pen__meter{display:flex; gap:3px}
+.pen__meter i{width:16px; height:7px; border-radius:2px; background:rgba(246,236,214,.18)}
+.pen__meter i.is-miss{background:#F2A08F}
 @media (max-width:560px){.miss{padding:12px 12px 10px} .ev{min-width:38px; height:30px; padding:0 7px; font-size:12px}}
 
 /* карта ответов: таблица, радар и объёмная карта по типам вопросов турнира */
@@ -3144,8 +3154,8 @@ footer.site-footer .wrap{display:block}
             <li class="howto__step">
               <span class="howto__n" aria-hidden="true">4</span>
               <h3>Штраф за пропуски</h3>
-              <p>Пропуски считаются среди последних 10 событий — пакетов и турнирных сезонов. Самый новый пакет: сыграли — участие засчитано сразу, не сыграли — пропуск появится, только когда выйдет следующий. От трёх пропусков рейтинг в таблице снижается: от −1% до −5,2%. Сыграли снова — штраф уменьшается.</p>
-              <span class="howto__f">Рейтинг ÷ (0,0001·x² + 0,0052·x + 0,9934)</span>
+              <p>Пропуски считаются среди последних 10 событий — пакетов и турнирных сезонов. Самый новый пакет: сыграли — участие засчитано сразу, не сыграли — пропуск появится, только когда выйдет следующий. От трёх пропусков рейтинг в таблице снижается: за 3–5 пропусков на 1–2%, дальше ещё по 2% за каждый, до −12%. Сыграли снова — штраф уменьшается.</p>
+              <span class="howto__f">пропусков 3 → −1% · 5 → −2% · 6 → −4% · 8 → −8% · 10 → −12%</span>
             </li>
           </ol>
           <div class="howto__example" id="ratingHowtoExample" hidden></div>
@@ -3303,7 +3313,7 @@ footer.site-footer .wrap{display:block}
     <div class="modal__body" id="modalBody"></div>
   </div>
 </div>
-<script src="assets/data.js?v=202612082203"></script>
+<script src="assets/data.js?v=202612082223"></script>
 <script src="assets/packs.js?v=1"></script>
 <script>
 /* ============================================================
@@ -3612,6 +3622,7 @@ const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + n0(Math.abs(Math.round(
 function lastStepHTML(r){
   const s = lastStepPair(r);
   if(!s || s.before == null || s.after == null) return '';
+  if(!penData().ev.slice(-3).some(e => e.k === s.key)) return '';   // давняя игра — стрелка выглядела бы как свежий рост
   const d = s.after - s.before;
   if(Math.abs(d) < .5) return '';
   // подсказка: что изменилось само по себе, а что — из-за штрафа за пропуски (последние 10 событий)
@@ -3707,13 +3718,31 @@ const lastGameLabel = x => x.g.tour
   : `${x.g.paket} · №${x.g.n}`;
 const ratingVal = (r, k) => k === 'g' ? gamesAll(r) : k === 'w' ? winsAll(r) : k === 'last' ? (lastGameOf(r) ? Date.parse(lastGameOf(r).date) : null) : r[k];
 
-// штраф за пропуски (как в Apps Script): от 3 пропусков рейтинг делится на коэффициент, после 10 не растёт
-function missFactor(m){
-  if(!(m > 2)) return 1;
-  const x = Math.min(m, 10);
-  return 0.0001 * x * x + 0.0052 * x + 0.9934;
+// штраф за пропуски — так же, как в tools/formulas/rating.gs: до 5 пропусков 1–2%, с 6-го по 2% за каждый, до 12%
+function missShare(m){
+  if(!(m > 2)) return 0;
+  const old = x => 1 - 1 / (0.0001 * x * x + 0.0052 * x + 0.9934);
+  return m <= 5 ? old(m) : old(5) + 0.02 * (Math.min(m, 10) - 5);
 }
-const missPct = m => (1 - 1 / missFactor(m)) * 100;
+const missFactor = m => 1 / (1 - missShare(m));   // во сколько раз «чистый» рейтинг больше табличного
+const missPct = m => missShare(m) * 100;
+const missLost = r => r?.r != null && r.miss > 2 ? r.r * (missFactor(r.miss) - 1) : 0;   // сколько очков сейчас снято
+// плашка в карточке игрока: сколько он теряет и что вернёт следующая игра
+function penaltyHTML(name, r){
+  if(r?.r == null || r.miss == null) return '';
+  const meter = `<span class="pen__meter" role="img" aria-label="Пропущено ${r.miss} из 10">${Array.from({length:10}, (_, i) => `<i${i < r.miss ? ' class="is-miss"' : ''}></i>`).join('')}</span>`;
+  if(!(r.miss > 2)) return `<div class="pen pen--ok">${meter}<p class="pen__txt"><b>Штрафа за пропуски нет.</b> Пропущено ${r.miss} из последних 10 событий, штраф начинается с трёх.</p></div>`;
+  const mine = penData().played.get(name) || new Set();
+  const next = penList(name).slice(-9).filter(e => !mine.has(e.k)).length;   // окно после ещё одного сыгранного пакета
+  const raw = r.r * missFactor(r.miss), back = raw / missFactor(next) - r.r;
+  return `<div class="pen">
+      <p class="pen__big">−${n0(missLost(r))}</p>
+      <div class="pen__txt">${meter}
+        <p><b>Столько сейчас снято за пропуски: −${nf1.format(missPct(r.miss))}%.</b> Пропущено ${r.miss} из последних 10 событий. Без штрафа было бы ${n0(raw)}, в таблице ${n0(r.r)}.</p>
+        <p>${back >= .5 ? `Следующий сыгранный новый пакет вернёт <b class="pen__back">+${n0(back)}</b>.` : 'Следующий пакет штраф не уменьшит: вместе с ним из расчёта выйдет сыгранное событие.'}</p>
+      </div>
+    </div>`;
+}
 
 // расписание: лист «Расписание» в таблице, иначе — список SCHEDULE в коде
 const scheduleList = () => (DB?.schedule?.length ? DB.schedule : SCHEDULE);
@@ -4721,7 +4750,7 @@ function renderRatingLines(){
       <span class="chart__val"><b>${n0(r.r)}</b>${lastStepHTML(r)}</span>
     </button></li>`;
   }).join('');
-  $('#rlHint').textContent = `${monthOf(t0)} — ${monthOf(t1)} · полосы — турнирные сезоны · стрелка — изменение за последнее событие`;
+  $('#rlHint').textContent = `${monthOf(t0)} — ${monthOf(t1)} · полосы — турнирные сезоны · стрелка — изменение за последнее событие у тех, кто играл недавно`;
   fig.dispatchEvent(new CustomEvent('chart:reset'));
   // линии прорисовываются, когда график попадает в экран
   fig.classList.remove('rl-drawn');
@@ -4891,7 +4920,7 @@ function renderRating(){
     return `<tr class="clickable" data-player="${esc(r.p)}">
       <td><span class="rank ${pos<=3?'rank--'+pos:''}">${pos}</span></td>
       <td class="tname">${pcellHTML(r.p, `<span class="row-meta">${n0(G)} ${plural(Math.round(G||0),'игра','игры','игр')} · ${n0(W)} ${plural(Math.round(W||0),'победа','победы','побед')}</span>${L ? `<span class="row-meta row-meta--last">Последняя: ${fmtDate(L.date)} · ${esc(lastGameLabel(L))}</span>` : ''}`, false)}</td>
-      <td class="num" style="color:var(--gold);font-weight:700">${n0(r.r)}${lastStepHTML(r)}</td>
+      <td class="num" style="color:var(--gold);font-weight:700">${n0(r.r)}${lastStepHTML(r)}${missLost(r) >= .5 ? `<span class="rt-pen" title="${esc(`Пропущено ${r.miss} из последних 10 событий: −${nf1.format(missPct(r.miss))}%. Без штрафа было бы ${n0(r.r + missLost(r))}`)}">−${n0(missLost(r))} за пропуски</span>` : ''}</td>
       <td class="num hide-sm">${n0(W)}</td>
       <td class="num hide-sm">${n0(G)}</td>
       <td class="num tmuted hide-md">${n0(r.avgP)}</td>
@@ -5360,6 +5389,7 @@ function openPlayer(name, {push = true} = {}){
       </div>
       ${actions}
     </div>
+    ${penaltyHTML(name, r)}
     ${badgesHTML(name, r, played, hist)}
     <div class="kpis kpis--compact kpis--3">
       <div class="kpi"><div class="kpi__v">${played.length || n0(r?.g)}</div><div class="kpi__l">Игр</div></div>
@@ -7018,15 +7048,13 @@ function renderRatingHowto(){
   const sample = DB.rating.filter(r => r.r != null && r.miss > 2 && r.hist?.length).sort((a,b) => b.r - a.r)
     .map(r => ({r, last: histSorted(r).at(-1)})).find(x => Math.abs(x.last.r / missFactor(x.r.miss) - x.r.r) < 1);
   if(!sample){ box.hidden = true; box.innerHTML = ''; return; }
-  const {r, last} = sample, k = missFactor(r.miss);
-  const k4 = k.toLocaleString('ru-RU', {minimumFractionDigits:4, maximumFractionDigits:4});
-  const x = Math.min(r.miss, 10);
+  const {r, last} = sample;
   box.hidden = false;
   box.innerHTML = `
     <p class="howto__ex-title">На примере — ${esc(r.p)}</p>
     <p><span class="tmuted">Рейтинг после последнего события (${esc(histName(last.paket))}):</span> <b>${n0(last.r)}</b></p>
-    <p><span class="tmuted">Пропусков:</span> ${n0(r.miss)} <span class="tmuted">→ коэффициент</span> 0,0001·${x}² + 0,0052·${x} + 0,9934 = ${k4} <span class="tmuted">(−${nf1.format(missPct(r.miss))}%)</span></p>
-    <p><span class="tmuted">В таблице:</span> ${n0(last.r)} ÷ ${k4} ≈ <b>${n1(r.r)}</b> <span class="tmuted">· ${r.rank ?? '—'} место</span></p>`;
+    <p><span class="tmuted">Пропусков:</span> ${n0(r.miss)} <span class="tmuted">→ штраф</span> −${nf1.format(missPct(r.miss))}%</p>
+    <p><span class="tmuted">В таблице:</span> ${n0(last.r)} − ${n0(last.r * missShare(r.miss))} ≈ <b>${n1(r.r)}</b> <span class="tmuted">· ${r.rank ?? '—'} место</span></p>`;
 }
 
 /* ---------------- личные встречи ---------------- */
