@@ -317,20 +317,18 @@ function updatePlayerRatings() {
   });
 
   // DECAY: снижение рейтинга за пропуски среди последних MISSED_WINDOW событий (пакеты + сезоны, по времени).
-  // Пропуск засчитывается, когда появился следующий пакет: самый новый (OPEN_EVENTS) пока не считается.
+  // Самый новый пакет (OPEN_EVENTS): кто сыграл — участие засчитано сразу, кто не сыграл — пропуск только когда появится следующий.
   // Пакет полуфинала стоит в ряду по дате появления: его могут доигрывать и намного позже.
   let events = uniquePackages.map(pkg => ({ name: pkg, season: false, time: packageFirstGame[pkg] !== undefined ? packageFirstGame[pkg] : 0 }))
     .concat(Object.keys(seasonPlayers).map(season => ({ name: season, season: true,
       time: /^(Плейофф|Финал)_/.test(season) ? APPEARED[season] : seasonClose[season] })))
-    .filter(e => !OPEN_EVENTS.includes(e.name))
     .sort((a, b) => a.time - b.time);
-  let recentEvents = MISSED_WINDOW > 0 ? events.slice(-MISSED_WINDOW) : events;
-  Logger.log("События для MISSED: " + recentEvents.map(e => e.name).join(", "));
+  const took = (player, e) => e.season ? seasonPlayers[e.name].has(player) : playerData[player].participatedPackages.has(e.name);
 
   uniquePlayers.forEach(player => {
-    let missed = recentEvents.filter(e =>
-      e.season ? !seasonPlayers[e.name].has(player) : !playerData[player].participatedPackages.has(e.name)
-    ).length;
+    let mine = events.filter(e => !OPEN_EVENTS.includes(e.name) || took(player, e));
+    let recentEvents = MISSED_WINDOW > 0 ? mine.slice(-MISSED_WINDOW) : mine;
+    let missed = recentEvents.filter(e => !took(player, e)).length;
     playerData[player].missedPackages = missed;
 
     if (missed > 2) {
