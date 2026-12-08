@@ -3111,7 +3111,7 @@ footer.site-footer .wrap{display:block}
       <div class="sec-head">
         <p class="sec-head__eyebrow">Табель о рангах</p>
         <h2 class="sec-head__title">Сквозной рейтинг</h2>
-        <p class="sec-head__desc">Рейтинг пересчитывается после каждой игры пакета и после каждого турнирного сезона и учитывает силу соперников. Нажмите на строку, чтобы посмотреть карточку игрока: динамику рейтинга и все его игры.</p>
+        <p class="sec-head__desc">Рейтинг пересчитывается после каждой игры пакета и после каждого турнирного сезона и полуфинала плей-оффа и учитывает силу соперников. Нажмите на строку, чтобы посмотреть карточку игрока: динамику рейтинга и все его игры.</p>
       </div>
 
       <details class="fullstats howto" id="ratingHowto">
@@ -3133,7 +3133,7 @@ footer.site-footer .wrap{display:block}
             <li class="howto__step">
               <span class="howto__n" aria-hidden="true">2</span>
               <h3>Пакетный рейтинг</h3>
-              <p>Вопросы в пакете одинаковые, поэтому сравниваются все игроки пакета — даже те, кто не сидел за одним столом. Кто играет пакет позже, сравнивается со всеми, кто сыграл его раньше. Турнирные сезоны тоже идут сюда: по игровому рейтингу турнира (fОчки) и с двойным весом.</p>
+              <p>Вопросы в пакете одинаковые, поэтому сравниваются все игроки пакета — даже те, кто не сидел за одним столом. Кто играет пакет позже, сравнивается со всеми, кто сыграл его раньше. Турнирные сезоны и полуфиналы плей-оффа идут только сюда, а не в игровой рейтинг: по fОчки (без гандикапа и минусов, с учётом сложности вопросов) и с двойным весом.</p>
             </li>
             <li class="howto__step">
               <span class="howto__n" aria-hidden="true">3</span>
@@ -4948,28 +4948,31 @@ function badgesHTML(name, r, played, hist){
 const MISS_WINDOW = 10;   // как MISSED_WINDOW в Apps Script (Rating.gs)
 function participationHTML(name, played, r){
   const pkgNames = [...new Set(DB.games.map(g => g.paket))];
-  const seasonKeys = DB.seasons.map(se => se.key);
+  const seasonKeys = eventList().map(se => se.key);
   const known = new Set(pkgNames.concat(seasonKeys));
-  const events = (DB.histCols?.length ? DB.histCols : pkgNames.slice().sort(paketOrder).concat(seasonKeys)).filter(e => known.has(e));
-  known.forEach(e => { if(!events.includes(e)) events.push(e); });   // новый пакет, которого ещё нет в листе Rating, — в конец
-  if(!events.length) return '';
+  const all = (DB.histCols?.length ? DB.histCols : pkgNames.slice().sort(paketOrder).concat(seasonKeys)).filter(e => known.has(e));
+  known.forEach(e => { if(!all.includes(e)) all.push(e); });   // новый пакет, которого ещё нет в листе Rating, — в конец
   const playedSet = new Set(played.map(x => x.season ? x.season.key : x.g.paket));
+  const fresh = new Set(DB.open || []);
+  const events = all.filter(e => playedSet.has(e) || !fresh.has(e));   // самый новый пакет пропуском ещё не считается
+  if(!events.length) return '';
   const first = events.findIndex(e => playedSet.has(e));
-  const recentFrom = Math.max(0, events.length - MISS_WINDOW);
-  const recentMissed = events.slice(recentFrom).filter(e => !playedSet.has(e)).length;
+  const recent = new Set(penData().ev.slice(-MISS_WINDOW).map(e => e.k));
+  const recentList = events.filter(e => recent.has(e));
+  const recentMissed = recentList.filter(e => !playedSet.has(e)).length;
   const showWindow = r?.miss != null && r.miss === recentMissed;   // подчёркиваем окно, только если оно совпадает с MISSED из таблицы
   const missed = events.filter(e => !playedSet.has(e));
-  const short = e => SEASON_COL.test(e) ? e.split('_')[0] : e.replace('KinOlega', '');
-  const full = e => SEASON_COL.test(e) ? 'Турнир · ' + e.replace('_', ' ') : e;
+  const short = e => isCup(e) ? 'ПФ' : SEASON_COL.test(e) ? e.split('_')[0] : e.replace('KinOlega', '');
+  const full = e => isCup(e) ? 'Пакет полуфинала ' + e.split('_')[1] : SEASON_COL.test(e) ? 'Турнир · ' + e.replace('_', ' ') : e;
   const chips = events.map((e, i) => {
     const on = playedSet.has(e);
-    const cls = ['ev', on ? 'ev--on' : 'ev--off', SEASON_COL.test(e) ? 'ev--season' : '', first >= 0 && i < first ? 'ev--before' : '', showWindow && i >= recentFrom ? 'ev--recent' : ''].filter(Boolean).join(' ');
+    const cls = ['ev', on ? 'ev--on' : 'ev--off', SEASON_COL.test(e) ? 'ev--season' : '', first >= 0 && i < first ? 'ev--before' : '', showWindow && recent.has(e) ? 'ev--recent' : ''].filter(Boolean).join(' ');
     const state = on ? 'играл' : (first >= 0 && i < first ? 'не играл — ещё не пришёл' : 'не играл');
     return `<li class="${cls}" title="${esc(full(e))} — ${state}"><span class="sr-only">${esc(full(e))} — ${state}</span><span aria-hidden="true">${esc(short(e))}</span></li>`;
   }).join('');
   const list = missed.length && missed.length <= 8 ? `: ${missed.map(e => esc(full(e))).join(', ')}` : '';
   const note = showWindow
-    ? `Штраф считается по последним ${MISS_WINDOW} событиям (${esc(short(events[recentFrom]))} — ${esc(short(events[events.length - 1]))}): пропусков ${recentMissed}${r.miss > 2 ? ` → −${nf1.format(missPct(r.miss))}% к рейтингу` : ' — штрафа нет'}.`
+    ? `Штраф считается по последним ${MISS_WINDOW} событиям (${esc(short(recentList[0]))} — ${esc(short(recentList[recentList.length - 1]))}): пропусков ${recentMissed}${r.miss > 2 ? ` → −${nf1.format(missPct(r.miss))}% к рейтингу` : ' — штрафа нет'}.`
     : '';
   return `<section class="miss" aria-label="Участие в пакетах и турнире">
       <div class="miss__head">
