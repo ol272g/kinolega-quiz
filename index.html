@@ -6126,9 +6126,10 @@ bdInit();
 
 /* ---------------- ПЛЕЙ-ОФФ: жеребьёвка и сетка ---------------- */
 const PLAYOFF = {                 // заполняется по ходу плей-офф
-  dates: ['', '', '', ''],        // даты полуфиналов, 'ГГГГ-ММ-ДД'
+  dates: ['', '', '2026-12-08', ''],  // даты полуфиналов, 'ГГГГ-ММ-ДД'
   finalDate: '',
-  winners: [null, null, null, null],   // кто вышел в финал из полуфиналов 1–4
+  winners: [null, null, 'Олег Дубовицкий', null],   // кто вышел в финал из полуфиналов 1–4
+  scores: [null, null, {'Олег Дубовицкий':36845, 'Антон Костюкевич':27446, 'Константин Лодин':27314, 'Нина Ким':16233}, null],   // итоговые очки игр
   champion: null,
 };
 /* Жеребьёвка по публичному случайному числу drand. Заполняется ДО жеребьёвки и после этого не меняется:
@@ -6246,14 +6247,14 @@ const poFace = name => `<span class="face face--${faceTone(name)}" aria-hidden="
 const poName = (name, cls = '') => `<button class="row-btn ${cls}" type="button" data-open-player="${esc(name)}" aria-haspopup="dialog">${esc(name)}</button>`;
 function poSlotHTML(p, pot, group){
   if(!p) return `<li class="po-slot po-slot--empty"><span class="po-slot__k" aria-hidden="true">${pot}</span><span class="po-slot__ghost" aria-hidden="true"></span><span class="po-slot__name">Корзина ${pot} — ждёт жребия</span></li>`;
-  const win = PLAYOFF.winners[group - 1];
-  return `<li class="po-slot ${win ? (win === p.name ? 'is-win' : 'is-out') : ''}"><span class="po-slot__k" title="Корзина ${pot}"><span class="sr-only">Корзина </span>${pot}</span>${poFace(p.name)}${poName(p.name, 'po-slot__name')}<span class="po-slot__pts" title="Стартовые очки">${n0(p.pts)}</span></li>`;
+  const win = PLAYOFF.winners[group - 1], res = PLAYOFF.scores[group - 1]?.[p.name];
+  return `<li class="po-slot ${win ? (win === p.name ? 'is-win' : 'is-out') : ''}"><span class="po-slot__k" title="Корзина ${pot}"><span class="sr-only">Корзина </span>${pot}</span>${poFace(p.name)}${poName(p.name, 'po-slot__name')}<span class="po-slot__pts" title="${res === undefined ? 'Стартовые очки' : 'Итог игры, старт был ' + n0(p.pts)}">${n0(res ?? p.pts)}</span></li>`;
 }
 function poSemiHTML(s, g){
   const list = s.players.filter(p => p.group === g);
   const sum = list.reduce((t, p) => t + p.pts, 0);
   return `<div class="po-br__cell"><article class="po-sf" aria-label="Полуфинал ${g}">
-    <header class="po-sf__top"><h4>Полуфинал ${g}</h4><span class="po-sf__sum">${list.length === 4 ? `сумма <b>${n0(sum)}</b>` : ''}</span></header>
+    <header class="po-sf__top"><h4>Полуфинал ${g}</h4><span class="po-sf__sum">${PLAYOFF.scores[g - 1] ? 'итог игры' : list.length === 4 ? `сумма <b>${n0(sum)}</b>` : ''}</span></header>
     <ul class="po-sf__list">${[1,2,3,4].map(k => poSlotHTML(list.find(p => p.pot === k), k, g)).join('')}</ul>
     ${PLAYOFF.dates[g - 1] ? `<p class="po-sf__date">Игра ${fmtDate(PLAYOFF.dates[g - 1], true)}</p>` : ''}
   </article></div>`;
@@ -6264,7 +6265,7 @@ function poBracketHTML(s){
     <path d="M0 25H22V50H44" class="${win[a] ? 'is-on' : ''}"/><path d="M0 75H22V50H44" class="${win[b] ? 'is-on' : ''}"/></svg>`;
   const finalists = [0,1,2,3].map(i => {
     const p = win[i] && s.players.find(x => x.name === win[i]);
-    return p ? `<li class="po-slot${PLAYOFF.champion ? (PLAYOFF.champion === p.name ? ' is-win' : ' is-out') : ''}"><span class="po-slot__k" aria-hidden="true">${i + 1}</span>${poFace(p.name)}${poName(p.name, 'po-slot__name')}</li>`
+    return p ? `<li class="po-slot${PLAYOFF.champion ? (PLAYOFF.champion === p.name ? ' is-win' : ' is-out') : ''}"><span class="po-slot__k" aria-hidden="true">${i + 1}</span>${poFace(p.name)}${poName(p.name, 'po-slot__name')}${PLAYOFF.scores[i] ? `<span class="po-slot__pts" title="Старт в финале">${n0(PLAYOFF.scores[i][p.name])}</span>` : ''}</li>`
       : `<li class="po-slot po-slot--empty"><span class="po-slot__k" aria-hidden="true">${i + 1}</span><span class="po-slot__ghost" aria-hidden="true"></span><span class="po-slot__name">Победитель полуфинала ${i + 1}</span></li>`;
   }).join('');
   return `<h3 class="po__h">Сетка</h3>
