@@ -1,60 +1,38 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Обновляет assets/data.js (сохранённую копию данных) из Google Таблицы.
+Собирает assets/data.js — все данные сайта — из файлов проекта.
 
-Зачем нужен: сайт умеет тянуть таблицу сам, но только когда он открыт
-по http/https (на хостинге). Если index.html открывают двойным кликом
-с диска, браузер запрещает такой запрос, и показывается сохранённая копия.
-Этот скрипт перезаписывает сохранённую копию свежими данными.
+Google Таблица больше не используется:
+  data/table/*.csv   — история, перенесённая из таблицы 8 декабря 2026;
+  data/games/*.json  — игры, опубликованные со страницы организатора;
+  data/schedule.json — расписание.
+Рейтинги считает tools/engine.js по формулам из tools/formulas/.
 
-Запуск:  python update-data.py
-Нужен только Python 3 (стандартная библиотека, никаких пакетов).
+Запуск:  python update-data.py   (нужны Python 3 и Node.js)
 """
 
-import csv, datetime, io, json, re, sys, urllib.parse, urllib.request
-from collections import defaultdict
+import datetime, io, json, re, subprocess, sys
 
-# Главная таблица: игры, Rating и сезоны — сюда пишет Apps Script («Обновить рейтинги»)
-MAIN_ID  = "1NQqMvuNrNAYw5LGvdAS-4lUhnTdf7-U5CZHaIcgv4YU"
-# Годовой зачёт KinOlega_2026 есть только в этой таблице
-YEAR_ID  = "1D11oDpDLMaRFFTeLwWPOMJ49x8ZVEXSqzyxZsXJf280"
 HTML     = "index.html"
 DATA_JS  = "assets/data.js"
-# Запасной список сезонов — на случай, если имена листов не удалось прочитать
-SEASONS  = ["Зима_2026", "Весна_2026", "Лето_2026", "Осень_2026"]
 SEASON_NAMES = ["Зима", "Весна", "Лето", "Осень"]
 SEASON_RE = re.compile(r"^(Зима|Весна|Лето|Осень)_(\d{4})$")
+EVENT_COL = re.compile(r"^(Зима|Весна|Лето|Осень|Плейофф)_\d{4}$")   # колонки событий в рейтинге
+SHEETS = {}
 
 
-def sheet_names(sheet_id=MAIN_ID):
-    """Имена листов таблицы — страница htmlview отдаёт их без авторизации."""
-    url = "https://docs.google.com/spreadsheets/d/%s/htmlview" % sheet_id
-    with urllib.request.urlopen(url, timeout=60) as r:
-        html = r.read().decode("utf-8", "replace")
-    return re.findall(r'items\.push\(\{name: "([^"]*)"', html)
+def run_engine():
+    res = subprocess.run(["node", "tools/engine.js"], capture_output=True)
+    if res.returncode:
+        raise RuntimeError(res.stderr.decode("utf-8", "replace"))
+    return json.loads(res.stdout.decode("utf-8"))
 
 
-def season_sheets():
-    """Листы сезонов берём из самой таблицы — новый сезон попадает на сайт сам, без правки кода."""
-    try:
-        found = [n for n in sheet_names() if SEASON_RE.match(n)]
-    except Exception as e:
-        print("Список листов не прочитан (%s) — беру сезоны из запасного списка" % e)
-        found = []
-    order = lambda n: (int(SEASON_RE.match(n).group(2)), SEASON_NAMES.index(SEASON_RE.match(n).group(1)))
-    return sorted(set(found) | set(SEASONS), key=order)
-
-
-def fetch(sheet, sheet_id=MAIN_ID):
-    url = ("https://docs.google.com/spreadsheets/d/%s/gviz/tq?tqx=out:csv&sheet=%s"
-           % (sheet_id, urllib.parse.quote(sheet)))
-    with urllib.request.urlopen(url, timeout=60) as r:
-        text = r.read().decode("utf-8")
-    rows = list(csv.reader(io.StringIO(text)))
-    rows = [r for r in rows if any(c.strip() for c in r)]
+def fetch(sheet):
+    rows = [r for r in SHEETS.get(sheet, []) if any(c.strip() for c in r)]
     if len(rows) < 2:
-        raise RuntimeError("лист «%s» пуст" % sheet)
+        raise RuntimeError("«%s»: нет данных" % sheet)
     return [c.strip() for c in rows[0]], rows[1:]
 
 
@@ -99,7 +77,26 @@ def col(head, name):
         raise RuntimeError("нет колонки «%s» (есть: %s)" % (name, ", ".join(head)))
 
 
+def event_block(name, title):
+    """Лист сезона или пакета плей-оффа → то, что показывает сайт."""
+    head, rows = fetch(name)
+    c = lambda n: col(head, n)
+    qcols = [i for i, h in enumerate(head) if re.match(r"^Q\d+$", h)]
+    cell = lambda r, i: r[i] if i < len(r) else ""
+    return {"name": title, "key": name,
+            "items": [{"date": iso(r[c("Дата игры")]), "game": r[c("Игра")],
+                       "pos": num(r[c("Место")]), "p": r[c("Имя игрока")].strip(),
+                       "f": num(r[c("fОчки")]), "pts": num(r[c("Очки")]),
+                       "ans": num(r[c("Ответы")]), "w": num(r[c("wОчки")]),
+                       "qn": [qcell(cell(r, i))[0] for i in qcols],
+                       "qw": [qcell(cell(r, i))[1] for i in qcols]}
+                      for r in rows if r[c("Имя игрока")].strip()]}
+
+
 def build():
+    engine = run_engine()
+    SHEETS.update(engine["sheets"])
+
     # --- игры ---
     head, rows = fetch("KinOlega_игрыG")
     c = lambda n: col(head, n)
@@ -126,8 +123,7 @@ def build():
     head, rows = fetch("Rating")
     c = lambda n: col(head, n)
     # история: пакеты и турнирные сезоны — в порядке колонок листа (он хронологический)
-    season_col = re.compile(r"^(Зима|Весна|Лето|Осень)_\d{4}$")
-    paket_cols = [(i, h) for i, h in enumerate(head) if h.startswith("KinOlega#") or season_col.match(h)]
+    paket_cols = [(i, h) for i, h in enumerate(head) if h.startswith("KinOlega#") or EVENT_COL.match(h)]
     hist_cols = [h for _, h in paket_cols]
     rating = []
     for r in rows:
@@ -141,34 +137,18 @@ def build():
         })
 
     # --- годовой зачёт ---
-    head, rows = fetch("KinOlega_2026", YEAR_ID)
+    head, rows = fetch("KinOlega_2026")
     c = lambda n: col(head, n)
     year = [{"pos": num(r[c("Место")]), "p": r[c("Имя")].strip(),
              "pts": num(r[c("tОчки")]), "pen": num(r[c("Штраф")])}
             for r in rows if r[c("Имя")].strip()]
 
-    # --- сезоны ---
-    seasons = []
-    for name in season_sheets():
-        head, rows = fetch(name)
-        c = lambda n: col(head, n)
-        try:                               # листа нет — gviz отдаёт первый лист таблицы, его не берём
-            c("Имя игрока"); c("fОчки")
-        except RuntimeError:
-            print("Лист сезона «%s» пропущен: это не таблица сезона" % name)
-            continue
-        qcols = [i for i, h in enumerate(head) if re.match(r"^Q\d+$", h)]
-        cell = lambda r, i: r[i] if i < len(r) else ""
-        seasons.append({
-            "name": name.replace("_", " "), "key": name,
-            "items": [{"date": iso(r[c("Дата игры")]), "game": r[c("Игра")],
-                       "pos": num(r[c("Место")]), "p": r[c("Имя игрока")].strip(),
-                       "f": num(r[c("fОчки")]), "pts": num(r[c("Очки")]),
-                       "ans": num(r[c("Ответы")]), "w": num(r[c("wОчки")]),
-                       "qn": [qcell(cell(r, i))[0] for i in qcols],
-                       "qw": [qcell(cell(r, i))[1] for i in qcols]}
-                      for r in rows if r[c("Имя игрока")].strip()],
-        })
+    # --- сезоны и пакет плей-оффа ---
+    order = lambda n: (int(SEASON_RE.match(n).group(2)), SEASON_NAMES.index(SEASON_RE.match(n).group(1)))
+    seasons = [event_block(n, n.replace("_", " ")) for n in sorted(filter(SEASON_RE.match, SHEETS), key=order)]
+    cup = [event_block(n, "Пакет полуфинала " + n.split("_")[1]) for n in sorted(SHEETS) if n.startswith("Плейофф_")]
+    for c_ in cup:
+        c_["open"] = c_["key"] in engine["open"]
 
     # --- общий рейтинг до/после турнирного сезона (лист пишет Apps Script) ---
     season_rating = {}
@@ -183,30 +163,18 @@ def build():
     except RuntimeError as e:
         print("Изменения рейтинга по сезонам не загружены:", e)
 
-    # --- расписание: необязательный лист «Расписание» (Дата, Время, Название, Место, Примечание, Ссылка) ---
-    schedule = []
-    try:
-        head, rows = fetch("Расписание")
-        if "Дата" in head and "Название" in head:   # если листа нет, gviz отдаёт первый лист — его не берём
-            cell = lambda r, n: r[head.index(n)].strip() if n in head and head.index(n) < len(r) else ""
-            for r in rows:
-                d = iso(cell(r, "Дата"))
-                if not d:
-                    continue
-                url = cell(r, "Ссылка")
-                schedule.append({"date": d, "time": cell(r, "Время"), "title": cell(r, "Название"),
-                                 "place": cell(r, "Место"), "note": cell(r, "Примечание"),
-                                 "url": url if re.match(r"^https?://", url) else ""})
-    except RuntimeError:
-        pass
+    # --- расписание: data/schedule.json — список {date, time, title, place, note, url} ---
+    with io.open("data/schedule.json", encoding="utf-8") as f:
+        schedule = json.load(f)
 
     return {"updated": datetime.date.today().isoformat(), "games": games,
             "rating": rating, "histCols": hist_cols, "year": year, "seasons": seasons,
-            "seasonRating": season_rating, "schedule": schedule}
+            "seasonRating": season_rating, "schedule": schedule,
+            "cup": cup, "playoff": engine["playoff"]}
 
 
 def main():
-    print("Загружаю данные из Google Таблицы…")
+    print("Считаю рейтинги…")
     data = build()
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
@@ -219,7 +187,7 @@ def main():
         old = None
     without_date = lambda d: {k: v for k, v in d.items() if k != "updated"}
     if old is not None and without_date(old) == without_date(data):
-        print("Данные в таблице не изменились — файлы не трогаю.")
+        print("Данные не изменились — файлы не трогаю.")
         return 0
 
     with io.open(DATA_JS, "w", encoding="utf-8") as f:

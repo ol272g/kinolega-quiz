@@ -2670,10 +2670,6 @@ footer.site-footer .wrap{display:block}
       <img class="brand__logo" src="assets/logo-wordmark.png" alt="" width="569" height="209" decoding="async">
     </a>
     <div class="hdr-right">
-      <span class="status" id="status" data-state="local" role="status">
-        <span class="status__dot" aria-hidden="true"></span>
-        <span id="statusText">Локальная копия</span>
-      </span>
       <a class="hdr-cta" href="#about" data-about title="Как проходит игра">
         <svg width="17" height="17" aria-hidden="true"><use href="#i-clapper"/></svg><span>Как играть</span>
       </a>
@@ -2683,9 +2679,6 @@ footer.site-footer .wrap{display:block}
       <a class="icon-btn hdr-social" href="https://www.youtube.com/@KinOlega_quiz/" target="_blank" rel="noopener" aria-label="YouTube-канал KinOlega Quiz" title="YouTube">
         <svg width="20" height="20" aria-hidden="true"><use href="#i-youtube"/></svg>
       </a>
-      <button class="icon-btn" id="refreshBtn" type="button" title="Обновить данные из Google Таблицы" aria-label="Обновить данные из Google Таблицы">
-        <svg width="19" height="19" aria-hidden="true"><use href="#i-refresh"/></svg>
-      </button>
     </div>
   </div>
 </header>
@@ -3269,8 +3262,6 @@ footer.site-footer .wrap{display:block}
       </div>
       <div class="foot__col">
         <p class="foot__h">Данные</p>
-        <a href="https://docs.google.com/spreadsheets/d/1NQqMvuNrNAYw5LGvdAS-4lUhnTdf7-U5CZHaIcgv4YU/edit" target="_blank" rel="noopener">Таблица игр и рейтинга</a>
-        <a href="https://docs.google.com/spreadsheets/d/1D11oDpDLMaRFFTeLwWPOMJ49x8ZVEXSqzyxZsXJf280/edit" target="_blank" rel="noopener">Годовой зачёт</a>
         <span class="foot__meta">Обновлено: <span id="footUpdated" class="num">—</span></span>
       </div>
     </div>
@@ -3312,17 +3303,15 @@ footer.site-footer .wrap{display:block}
     <div class="modal__body" id="modalBody"></div>
   </div>
 </div>
-<script src="assets/data.js?v=202610311430"></script>
+<script src="assets/data.js?v=202612082135"></script>
 <script src="assets/packs.js?v=1"></script>
 <script>
 /* ============================================================
    KinOlega Quiz — data + app
-   Источник данных: Google Таблица (листы KinOlega_игрыG / Rating /
-   KinOlega_2026 / Рейтинг_турниры и листы сезонов — Зима_2026 и далее).
-   Ниже — локальный снимок на случай, если таблица недоступна.
+   Все данные — в assets/data.js. Его собирает update-data.py из data/
+   (история и опубликованные игры), рейтинги считает tools/engine.js.
    ============================================================ */
-/* Имена, которые на сайте показываются иначе, чем в таблице (по просьбе игрока). Меняются во всех данных:
-   и в сохранённой копии, и при загрузке из таблицы. */
+/* Имена, которые на сайте показываются иначе, чем в данных (по просьбе игрока). */
 const NAME_ALIAS = {'Павел Баглюк':'Пол Багдадлян'};
 function applyAliases(x){
   if(typeof x === 'string') return NAME_ALIAS[x] ?? x;
@@ -3346,28 +3335,9 @@ const SCHEDULE = [];
    { 'Карим Кадырбаев': 'karim-kadyrbaev.jpg' }. Без фото показываются инициалы. */
 const PLAYER_PHOTOS = {};
 
-/* Главная таблица: игры, Rating и сезоны — сюда пишет Apps Script. Годовой зачёт — пока только во второй таблице. */
-const SHEET_ID = '1NQqMvuNrNAYw5LGvdAS-4lUhnTdf7-U5CZHaIcgv4YU';
-const YEAR_SHEET_ID = '1D11oDpDLMaRFFTeLwWPOMJ49x8ZVEXSqzyxZsXJf280';
-const SEASON_COL = /^(Зима|Весна|Лето|Осень)_\d{4}$/;   // колонки сезонов в листе Rating
-const SEASON_KEY = /^(Зима|Весна|Лето|Осень)_(\d{4})$/;   // имя листа сезона: «Осень_2026»
-const SEASON_NAMES = ['Зима','Весна','Лето','Осень'];
-const SEASON_FIRST = 'Зима_2026';                        // первый турнирный сезон проекта
-
-/* Листы сезонов сайт определяет сам: сезоны из сохранённой копии плюс все сезоны по календарю
-   до текущего и следующий (лист могли завести заранее). Лишнее имя не мешает: если листа нет,
-   Google отдаёт первый лист таблицы, а он не проходит проверку на колонку «Имя игрока» в buildDB. */
-function seasonSheets(){
-  const idx = n => { const m = SEASON_KEY.exec(n || ''); return m ? +m[2] * 4 + SEASON_NAMES.indexOf(m[1]) : null; };
-  const now = new Date();
-  let last = now.getFullYear() * 4 + Math.floor(now.getMonth() / 3) + 1;
-  (SNAPSHOT?.seasons || []).forEach(x => { const i = idx(x.key); if(i != null && i > last) last = i; });
-  const out = [];
-  for(let i = idx(SEASON_FIRST); i <= last; i++) out.push(SEASON_NAMES[i % 4] + '_' + Math.floor(i / 4));
-  return out;
-}
-const SHEETS = { games:'KinOlega_игрыG', rating:'Rating', year:'KinOlega_2026', log:'Рейтинг_турниры', schedule:'Расписание',
-                 seasons:seasonSheets() };
+const SEASON_COL = /^(Зима|Весна|Лето|Осень|Плейофф)_\d{4}$/;   // события турнирного формата в истории рейтинга
+const isCup = key => String(key).startsWith('Плейофф_');   // пакет полуфинала: в общий рейтинг идёт, в турнирный зачёт — нет
+const eventList = () => DB.seasons.concat(DB.cup || []);   // сезоны и пакет полуфинала — игры, где все отвечают на всё
 
 /* ---------------- helpers ---------------- */
 const $  = (s, r=document) => r.querySelector(s);
@@ -3435,13 +3405,19 @@ function penData(){
     g.players.forEach(p => mark(p.p, g.paket));
   });
   first.forEach((d, k) => ev.push({k, d}));
-  DB.seasons.forEach(se => {
-    const d = se.items.map(i => i.date).filter(Boolean).sort().pop();
+  const lastDate = se => se.items.map(i => i.date).filter(Boolean).sort().pop();
+  eventList().filter(se => !se.open).forEach(se => {
+    const d = lastDate(se);
     if(d) ev.push({k:se.key, d});
     se.items.forEach(it => mark(it.p, se.key));
   });
   ev.sort((a, b) => a.d.localeCompare(b.d));
-  penCache = {db:DB, ev, idx:new Map(ev.map((e, i) => [e.k, i])), played, rating:new Map(DB.rating.map(r => [r.p, r]))};
+  const idx = new Map(ev.map((e, i) => [e.k, i]));
+  eventList().filter(se => se.open).forEach(se => {   // штраф на нём — тот же, что после предыдущего события
+    const i = ev.filter(e => e.d <= lastDate(se)).length - 1;
+    if(i >= 0) idx.set(se.key, i);
+  });
+  penCache = {db:DB, ev, idx, played, rating:new Map(DB.rating.map(r => [r.p, r]))};
   return penCache;
 }
 function missAt(name, key){
@@ -3471,24 +3447,6 @@ function ratingPair(g, p){
 const rflowHTML = (before, after) => before == null || after == null ? '<span class="tmuted">—</span>'
   : `<span class="rflow"><span class="rflow__b">${n0(before)}</span><svg class="rflow__arr" width="13" height="13" aria-hidden="true"><use href="#i-arrow"/></svg><b class="rflow__a">${n0(after)}</b></span>`;
 
-/* ---------------- CSV ---------------- */
-function parseCSV(text){
-  const rows = []; let row = [], field = '', q = false;
-  for(let i=0;i<text.length;i++){
-    const c = text[i];
-    if(q){
-      if(c === '"'){ if(text[i+1] === '"'){ field += '"'; i++; } else q = false; }
-      else field += c;
-    } else {
-      if(c === '"') q = true;
-      else if(c === ','){ row.push(field); field = ''; }
-      else if(c === '\n'){ row.push(field); rows.push(row); row = []; field = ''; }
-      else if(c !== '\r') field += c;
-    }
-  }
-  if(field.length || row.length){ row.push(field); rows.push(row); }
-  return rows.filter(r => r.some(c => c !== ''));
-}
 function num(v){
   if(v == null) return null;
   const s = String(v).replace(/[\s  ]/g,'').replace(',', '.');
@@ -3496,123 +3454,6 @@ function num(v){
   const x = parseFloat(s);
   return Number.isFinite(x) ? x : null;
 }
-function isoDate(v){
-  if(!v) return null;
-  const s = String(v).trim();
-  let m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
-  if(m) return `${m[3]}-${m[2]}-${m[1]}`;
-  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if(m) return `${m[1]}-${m[2]}-${m[3]}`;
-  const d = new Date(s);
-  return Number.isNaN(+d) ? null : d.toISOString().slice(0,10);
-}
-
-const sheetURL = (name, id = SHEET_ID) =>
-  `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}`;
-
-async function fetchSheet(name, signal, id = SHEET_ID){
-  const res = await fetch(sheetURL(name, id), {signal, cache:'no-store'});
-  if(!res.ok) throw new Error(name + ': HTTP ' + res.status);
-  const rows = parseCSV(await res.text());
-  if(rows.length < 2) throw new Error(name + ': пусто');
-  return { head: rows[0].map(h => h.trim()), rows: rows.slice(1) };
-}
-
-/* Ячейка вопроса в листе сезона: «300 ⁰⋅⁴⁵» — очки игрока за вопрос и вес вопроса (из суммы весов складываются wОчки).
-   Храним компактно: очки / 50 и вес × 100 — целыми числами. */
-const SUP_DIGITS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-function qcell(v){
-  const m = String(v || '').trim().match(/^([\d\s\u00a0\u202f]+?)\s*([⁰¹²³⁴⁵⁶⁷⁸⁹]+)⋅([⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/);
-  if(!m) return [0, 0];
-  const sup = t => Array.from(t).map(ch => SUP_DIGITS.indexOf(ch)).join('');
-  const points = parseInt(m[1].replace(/\D/g, ''), 10) || 0;
-  const weight = parseFloat(sup(m[2]) + '.' + sup(m[3]));
-  return [Math.floor(points / 50), Math.round(weight * 100)];
-}
-
-/* ---------------- build normalised DB from raw sheets ---------------- */
-function buildDB(raw){
-  const col = (head, name) => head.indexOf(name);
-
-  // games
-  const g = raw.games, gi = n => col(g.head, n);
-  const map = new Map();
-  g.rows.forEach(r => {
-    const player = (r[gi('Player')] || '').trim();
-    if(!player) return;
-    const paket = (r[gi('Paket')] || '').trim();
-    const nGame = num(r[gi('#Game')]);
-    const key = paket + '|' + nGame;
-    if(!map.has(key)) map.set(key, {paket, n:nGame, date:isoDate(r[gi('Date')]), players:[]});
-    map.get(key).players.push({p:player, pts:num(r[gi('Points')]), r:num(r[gi('Rating')]), nr:num(r[gi('nRating')])});
-  });
-  const games = Array.from(map.values());
-  games.forEach(x => {
-    x.players.sort((a,b) => (b.pts ?? -Infinity) - (a.pts ?? -Infinity));
-    x.players.forEach((p,i) => p.pos = i+1);
-  });
-  games.sort((a,b) => (a.date||'').localeCompare(b.date||'') || a.paket.localeCompare(b.paket) || a.n - b.n);
-
-  // rating
-  const R = raw.rating, ri = n => col(R.head, n);
-  // история: пакеты и турнирные сезоны — в порядке колонок листа (он хронологический)
-  const pakCols = R.head.map((h,i) => ({h,i})).filter(x => /^KinOlega#/.test(x.h) || SEASON_COL.test(x.h));
-  const rating = R.rows.filter(r => (r[ri('PLAYER')] || '').trim()).map(r => ({
-    rank: num(r[ri('RANK')]), p: r[ri('PLAYER')].trim(), r: num(r[ri('RATING')]),
-    w: num(r[ri('WINS')]), g: num(r[ri('GAMES')]), avgP: num(r[ri('avg_P')]),
-    avgO: num(r[ri('avg_P_opp')]), miss: num(r[ri('MISSED')]),
-    hist: pakCols.map(c => ({paket:c.h, r:num(r[c.i])})).filter(x => x.r != null)
-  }));
-
-  // year tournament
-  const Y = raw.year, yi = n => col(Y.head, n);
-  const year = Y.rows.filter(r => (r[yi('Имя')] || '').trim()).map(r => ({
-    pos: num(r[yi('Место')]), p: r[yi('Имя')].trim(), pts: num(r[yi('tОчки')]), pen: num(r[yi('Штраф')])
-  }));
-
-  // seasons: лист сезона узнаём по колонкам — если такого листа в таблице нет, Google отдаёт первый лист
-  const seasons = raw.seasons.filter(s => s.data && col(s.data.head, 'Имя игрока') >= 0 && col(s.data.head, 'fОчки') >= 0).map(s => {
-    const si = n => col(s.data.head, n);
-    const qcols = s.data.head.map((h, i) => /^Q\d+$/.test(h) ? i : -1).filter(i => i >= 0);
-    return { name: s.name.replace('_',' '), key: s.name,
-      items: s.data.rows.filter(r => (r[si('Имя игрока')] || '').trim()).map(r => ({
-        date:isoDate(r[si('Дата игры')]), game:r[si('Игра')], pos:num(r[si('Место')]),
-        p:r[si('Имя игрока')].trim(), f:num(r[si('fОчки')]), pts:num(r[si('Очки')]),
-        ans:num(r[si('Ответы')]), w:num(r[si('wОчки')]),
-        qn:qcols.map(i => qcell(r[i])[0]), qw:qcols.map(i => qcell(r[i])[1])
-      }))};
-  });
-
-  // общий рейтинг до/после турнирного сезона — лист «Рейтинг_турниры» (пишет Apps Script)
-  const seasonRating = {};
-  const L = raw.log, li = n => L ? col(L.head, n) : -1;
-  if(L && ['Событие', 'Игрок', 'Общий до', 'Общий после'].every(n => li(n) >= 0)){
-    const r2 = v => { const x = num(v); return x == null ? null : Math.round(x * 100) / 100; };
-    L.rows.forEach(r => {
-      const before = r2(r[li('Общий до')]), after = r2(r[li('Общий после')]);
-      if(before == null || after == null) return;
-      const key = (r[li('Событие')] || '').trim();
-      (seasonRating[key] ||= {})[(r[li('Игрок')] || '').trim()] = [before, after];
-    });
-  }
-
-  // расписание: необязательный лист «Расписание» (Дата, Время, Название, Место, Примечание, Ссылка)
-  const schedule = [];
-  const S = raw.schedule, sc = n => S ? col(S.head, n) : -1;
-  if(S && sc('Дата') >= 0 && sc('Название') >= 0){   // если листа нет, gviz отдаёт первый лист — его не берём
-    const cell = (r, n) => sc(n) >= 0 ? (r[sc(n)] || '').trim() : '';
-    S.rows.forEach(r => {
-      const date = isoDate(cell(r, 'Дата'));
-      if(!date) return;
-      const url = cell(r, 'Ссылка');
-      schedule.push({date, time:cell(r, 'Время'), title:cell(r, 'Название'), place:cell(r, 'Место'),
-        note:cell(r, 'Примечание'), url:/^https?:\/\//.test(url) ? url : ''});
-    });
-  }
-
-  return applyAliases({updated:new Date().toISOString().slice(0,10), games, rating, histCols:pakCols.map(c => c.h), year, seasons, seasonRating, schedule});
-}
-
 /* ---------------- state ---------------- */
 let DB = SNAPSHOT;
 const state = {
@@ -3691,8 +3532,8 @@ function renderHero(){
 /* ---------------- турнирные игры, история рейтинга, штраф ---------------- */
 const nCmp = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'ru', {numeric:true});
 // событие истории рейтинга: «#15» / «KinOlega#15» для пакета, «Лето» / «Турнир · Лето 2026» для сезона
-const histLabel = h => SEASON_COL.test(h) ? h.split('_')[0] : String(h).replace('KinOlega', '');
-const histName  = h => SEASON_COL.test(h) ? 'Турнир · ' + h.replace('_', ' ') : h;
+const histLabel = h => isCup(h) ? 'Плей-офф' : SEASON_COL.test(h) ? h.split('_')[0] : String(h).replace('KinOlega', '');
+const histName  = h => isCup(h) ? 'Пакет полуфинала ' + h.split('_')[1] : SEASON_COL.test(h) ? 'Турнир · ' + h.replace('_', ' ') : h;
 // порядок событий — как колонки листа Rating; у старой копии данных без histCols — пакеты по номеру
 function histOrder(){
   if(DB.histCols?.length) return DB.histCols;
@@ -3711,7 +3552,7 @@ function histDate(name, paket){
       if(!(pkg.get(g.paket) >= g.date)) pkg.set(g.paket, g.date);
       g.players.forEach(p => { const k = p.p + '|' + g.paket; if(!(player.get(k) >= g.date)) player.set(k, g.date); });
     });
-    DB.seasons.forEach(se => { const d = se.items.map(i => i.date).filter(Boolean).sort().pop(); if(d) pkg.set(se.key, d); });
+    eventList().forEach(se => { const d = se.items.map(i => i.date).filter(Boolean).sort().pop(); if(d) pkg.set(se.key, d); });
     histDateCache = {db:DB, player, pkg};
   }
   return (!SEASON_COL.test(paket) && histDateCache.player.get(name + '|' + paket)) || histDateCache.pkg.get(paket) || '';
@@ -3778,7 +3619,7 @@ let tourCache = null;
 function tourGames(){
   if(tourCache?.db === DB) return tourCache.list;
   const list = [], stats = new Map();
-  DB.seasons.forEach(se => {
+  eventList().forEach(se => {
     const byGame = new Map(), seasonN = new Set(se.items.map(i => i.p)).size;
     se.items.forEach(it => { const k = it.game || '—'; if(!byGame.has(k)) byGame.set(k, []); byGame.get(k).push(it); });
     const seasonRows = [];
@@ -3789,7 +3630,7 @@ function tourGames(){
       });
       players.forEach((p, i) => { p.pos = i && players[i - 1].f === p.f ? players[i - 1].pos : i + 1; });
       const date = items.map(i => i.date).filter(Boolean).sort()[0] || null;
-      const g = {tour:true, season:se.key, seasonName:se.name, paket:'Турнир · ' + se.name, n:code, num:tourNum(code), date, players, seasonN};
+      const g = {tour:true, season:se.key, seasonName:se.name, paket:isCup(se.key) ? se.name : 'Турнир · ' + se.name, n:code, num:tourNum(code), date, players, seasonN};
       list.push(g);
       players.forEach(p => seasonRows.push({g, p}));
       players.forEach(p => {
@@ -3963,7 +3804,7 @@ function gtRowHTML(g, p, first, alt, anyTour){
   const [rb, ra] = ratingPair(g, p);   // со штрафом за пропуски, как во вкладке «Рейтинг»
   return `<tr class="gt-row${first ? ' gt-first' : ''}${alt ? ' gt-alt' : ''}${g.tour ? ' gt-tour' : ''}">
         <td class="num gt-date hide-sm">${fmtDate(g.date)}</td>
-        <td class="gt-game"><button class="row-btn" type="button" data-game="${esc(gameKey(g))}" aria-haspopup="dialog">${g.tour ? `<span class="gt-pfx">Турнир · </span>${esc(g.seasonName)}` : esc(g.paket)}</button><span class="row-meta num">${fmtDate(g.date)} · ${esc(gameTitle(g))}</span></td>
+        <td class="gt-game"><button class="row-btn" type="button" data-game="${esc(gameKey(g))}" aria-haspopup="dialog">${g.tour ? `${isCup(g.season) ? '' : '<span class="gt-pfx">Турнир · </span>'}${esc(g.seasonName)}` : esc(g.paket)}</button><span class="row-meta num">${fmtDate(g.date)} · ${esc(gameTitle(g))}</span></td>
         <td class="num gt-n hide-sm">${g.tour ? (g.num ?? esc(g.n)) : g.n}</td>
         <td><span class="rank ${p.pos<=3?'rank--'+p.pos:''}">${p.pos}</span></td>
         <td class="tname"><button class="row-btn" type="button" data-open-player="${esc(p.p)}" aria-haspopup="dialog">${esc(p.p)}</button></td>
@@ -3980,7 +3821,7 @@ function gamesTableHTML(list){
   const anyTour = list.some(g => g.tour);
   const f = state.gtf;
   const pk = [...new Set(list.filter(g => !g.tour).map(g => g.paket))].sort(paketOrder).map(p => [p, p])
-    .concat(DB.seasons.filter(se => list.some(g => g.season === se.key)).map(se => [se.key, 'Турнир · ' + se.name]));
+    .concat(eventList().filter(se => list.some(g => g.season === se.key)).map(se => [se.key, isCup(se.key) ? se.name : 'Турнир · ' + se.name]));
   const nums = [...new Set(list.map(gtNum))].sort(nCmp).map(n => [n, n]);
   if(f.pkg && !pk.some(x => x[0] === f.pkg)) f.pkg = '';   // выбранного пакета нет в текущей выборке
   if(f.n && !nums.some(x => x[0] === f.n)) f.n = '';
@@ -4064,6 +3905,7 @@ function renderGames(){
   if(!asTable && list.length) renderGamesStack(list);
 }
 function tourGameBodyHTML(g){
+  const cup = isCup(g.season), inEv = cup ? 'в пакете' : 'в сезоне';
   const hasR = g.players.some(p => p.nr != null);
   return `
     <div class="kpis">
@@ -4073,19 +3915,19 @@ function tourGameBodyHTML(g){
       <div class="kpi"><div class="kpi__v">${fmtDate(g.date)}</div><div class="kpi__l">Дата</div></div>
     </div>
     ${hasR ? `<aside class="tnote"><svg width="18" height="18" aria-hidden="true"><use href="#i-info"/></svg>
-      <p><b>Почему рейтинг может упасть после победы.</b> «Место» в таблице — за этим столом. Рейтинг турнира считается по месту среди всех ${g.seasonN} участников сезона — оно указано у каждого игрока: если с вашим рейтингом ждали места выше, он снизится, даже если стол выигран.</p></aside>` : ''}
+      <p><b>Почему рейтинг может упасть после победы.</b> «Место» в таблице — за этим столом. ${cup ? 'Рейтинг' : 'Рейтинг турнира'} считается по месту среди всех ${g.seasonN} участников ${cup ? 'пакета' : 'сезона'} — оно указано у каждого игрока: если с вашим рейтингом ждали места выше, он снизится, даже если стол выигран.</p></aside>` : ''}
     <div class="table-wrap"><div class="table-scroll"><table class="game-table game-table--tour">
       <thead><tr>
         <th scope="col" class="col-rank">Место</th><th scope="col">Игрок</th>
         <th scope="col">fОчки</th><th scope="col" class="hide-md">Номинал</th><th scope="col" class="hide-md hide-lg">Ответы</th>
-        <th scope="col" class="hide-md">В сезоне</th>
-        <th scope="col" class="hide-sm">Рейтинг до → после</th><th scope="col">Δ за сезон</th>
+        <th scope="col" class="hide-md">${cup ? 'В пакете' : 'В сезоне'}</th>
+        <th scope="col" class="hide-sm">Рейтинг до → после</th><th scope="col">${cup ? 'Δ' : 'Δ за сезон'}</th>
       </tr></thead>
       <tbody>${g.players.map(p => {
         const [rb, ra] = ratingPair(g, p), shown = p.sLast && rb != null && ra != null;
         return `<tr>
         <td><span class="rank ${p.pos<=3?'rank--'+p.pos:''}">${p.pos}</span></td>
-        <td class="tname">${pcellHTML(p.p, `<span class="row-meta num">номинал ${n0(p.pts)}</span>${p.sp ? `<span class="row-meta row-meta--s num">${n0(p.sp)}-е из ${g.seasonN} в сезоне</span>` : ''}${shown ? `<span class="row-meta num">${n0(rb)} → ${n0(ra)}</span>` : ''}`)}</td>
+        <td class="tname">${pcellHTML(p.p, `<span class="row-meta num">номинал ${n0(p.pts)}</span>${p.sp ? `<span class="row-meta row-meta--s num">${n0(p.sp)}-е из ${g.seasonN} ${inEv}</span>` : ''}${shown ? `<span class="row-meta num">${n0(rb)} → ${n0(ra)}</span>` : ''}`)}</td>
         <td class="num">${n0(p.f)}</td>
         <td class="num tmuted hide-md">${n0(p.pts)}</td>
         <td class="num tmuted hide-md hide-lg">${n0(p.ans)}</td>
@@ -4095,8 +3937,8 @@ function tourGameBodyHTML(g){
       </tr>`;
       }).join('')}</tbody>
     </table></div></div>
-    <p class="result-count" style="margin-top:14px">Место — по игровому рейтингу турнира (fОчки).${hasR ? ' Рейтинг — сквозной, со штрафом за пропуски; турнирный сезон пересчитывает его один раз, после последней игры игрока в сезоне.' : ''}
-      <a href="#tournament/${encodeURIComponent(g.season)}">Вся таблица сезона</a></p>`;
+    <p class="result-count" style="margin-top:14px">Место — по игровому рейтингу (fОчки).${!hasR ? '' : cup ? ' Рейтинг — сквозной, со штрафом за пропуски. Пока пакет играют, цифры могут уточняться.' : ' Рейтинг — сквозной, со штрафом за пропуски; турнирный сезон пересчитывает его один раз, после последней игры игрока в сезоне.'}
+      ${isCup(g.season) ? '<a href="#tournament/playoff">Сетка плей-оффа</a>' : `<a href="#tournament/${encodeURIComponent(g.season)}">Вся таблица сезона</a>`}</p>`;
 }
 function openTourGame(seasonKey, code, {push = true} = {}){
   const g = tourGames().find(x => x.season === seasonKey && String(x.n) === String(code));
@@ -5453,7 +5295,7 @@ function openPlayer(name, {push = true} = {}){
     if(me) played.push({g, me});
   });
   // Игры турнирных сезонов: место в игре — по игровому рейтингу (fОчки) среди участников этой игры
-  DB.seasons.forEach(se => se.items.filter(i => i.p === name).forEach(it => {
+  eventList().forEach(se => se.items.filter(i => i.p === name).forEach(it => {
     const pos = 1 + se.items.filter(i => i.game === it.game && (i.f ?? -Infinity) > (it.f ?? -Infinity)).length;
     const sr = DB.seasonRating?.[se.key]?.[name];   // [общий рейтинг до, после] — сезон учитывается после своей последней игры
     played.push({season: se, g: {paket: se.name, n: it.game, date: it.date}, me: {pos, pts: it.pts, f: it.f, r: sr ? sr[0] : null, nr: sr ? sr[1] : null}});
@@ -5521,7 +5363,7 @@ function openPlayer(name, {push = true} = {}){
       <tbody>${played.map(x => `<tr>
         <td class="num tmuted hide-sm">${fmtDate(x.g.date)}</td>
         <td>${x.season
-          ? `<a href="#tgame/${encodeURIComponent(x.season.key)}/${encodeURIComponent(x.g.n)}">Турнир · ${esc(x.g.paket)}</a> <span class="tmuted">${tourNum(x.g.n) ? 'Игра №' + tourNum(x.g.n) : esc(x.g.n || '')}</span>`
+          ? `<a href="#tgame/${encodeURIComponent(x.season.key)}/${encodeURIComponent(x.g.n)}">${isCup(x.season.key) ? '' : 'Турнир · '}${esc(x.g.paket)}</a> <span class="tmuted">${tourNum(x.g.n) ? 'Игра №' + tourNum(x.g.n) : esc(x.g.n || '')}</span>`
           : `${esc(x.g.paket)} <span class="tmuted">№${x.g.n}</span>`}<span class="row-meta num">${fmtDate(x.g.date)}</span></td>
         <td><span class="rank ${x.me.pos<=3?'rank--'+x.me.pos:''}">${x.me.pos}</span></td>
         <td class="num">${n0(x.me.pts)}</td>
@@ -6125,11 +5967,10 @@ async function bdShare(){
 bdInit();
 
 /* ---------------- ПЛЕЙ-ОФФ: жеребьёвка и сетка ---------------- */
-const PLAYOFF = {                 // заполняется по ходу плей-офф
-  dates: ['', '', '2026-12-08', ''],  // даты полуфиналов, 'ГГГГ-ММ-ДД'
-  finalDate: '',
-  winners: [null, null, 'Олег Дубовицкий', null],   // кто вышел в финал из полуфиналов 1–4
-  scores: [null, null, {'Олег Дубовицкий':36845, 'Антон Костюкевич':27446, 'Константин Лодин':27314, 'Нина Ким':16233}, null],   // итоговые очки игр
+const PLAYOFF = {                 // даты, победители и счёт полуфиналов приходят из опубликованных игр
+  dates: ['', '', '', ''], winners: [null, null, null, null], scores: [null, null, null, null],
+  ...(SNAPSHOT?.playoff || {}),
+  finalDate: '',                  // дата финала, 'ГГГГ-ММ-ДД'
   champion: null,
 };
 /* Жеребьёвка по публичному случайному числу drand. Заполняется ДО жеребьёвки и после этого не меняется:
@@ -6905,49 +6746,6 @@ if(!RM.matches && matchMedia('(hover:hover)').matches){
   }, {passive:true});
 }
 
-/* ---------------- live data ---------------- */
-function setStatus(state_, text){
-  const s = $('#status');
-  s.dataset.state = state_;
-  $('#statusText').textContent = text;
-}
-async function loadLive({silent=false} = {}){
-  const btn = $('#refreshBtn');
-  btn.dataset.busy = '1';
-  setStatus('loading', 'Загрузка…');
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 15000);
-  try{
-    const [games, rating, year, log, schedule, ...seasonData] = await Promise.all([
-      fetchSheet(SHEETS.games, ctl.signal),
-      fetchSheet(SHEETS.rating, ctl.signal),
-      fetchSheet(SHEETS.year, ctl.signal, YEAR_SHEET_ID),
-      fetchSheet(SHEETS.log, ctl.signal).catch(() => null),        // без лога сайт работает, просто без Δ у турнирных игр
-      fetchSheet(SHEETS.schedule, ctl.signal).catch(() => null),   // листа расписания может не быть
-      ...SHEETS.seasons.map(s => fetchSheet(s, ctl.signal).catch(() => null))   // сезон мог ещё не начаться
-    ]);
-    const db = buildDB({games, rating, year, log, schedule,
-      seasons: SHEETS.seasons.map((name,i) => ({name, data:seasonData[i]}))});
-    if(!db.games.length || !db.rating.length) throw new Error('пустые данные');
-    const sig = d => JSON.stringify([d.games, d.rating, d.histCols, d.year, d.seasons, d.seasonRating, d.schedule]);
-    if(!DB || sig(db) !== sig(DB)){
-      const first = !DB;
-      DB = db; renderAll();
-      if(first && !applyRoute({scroll:true})) setTab('games', {scroll:false, push:false});
-    }
-    else { DB.updated = db.updated; $('#footUpdated').textContent = fmtDate(DB.updated, true); }
-    setStatus('live', 'Данные из таблицы');
-  }catch(err){
-    console.warn('[KinOlega] Не удалось загрузить данные из таблицы:', err.message);
-    setStatus('local', 'Локальная копия');
-    if(!silent) alert('Не удалось получить данные из Google Таблицы.\nПоказана сохранённая копия.\n\n' + err.message);
-  }finally{
-    clearTimeout(timer);
-    btn.dataset.busy = '0';
-  }
-}
-$('#refreshBtn').addEventListener('click', () => loadLive());
-
 /* ---------------- главная-студия: трибуны и пролёт камеры (черновик) ---------------- */
 const FLY_SEC = 2;   // сколько длится пролёт к трибуне; ролики по 4 с проигрываются ускоренно
 const SRC_SEC = 4;   // длина роликов — если браузер не узнал её из файла
@@ -7290,9 +7088,7 @@ poBanner();
 
 function boot(){
   if(!DB){
-    loadLive({silent:true}).then(() => {
-      if(!DB) $('#gamesCount').textContent = 'Не удалось загрузить данные — проверьте интернет и обновите страницу.';
-    });
+    $('#gamesCount').textContent = 'Не удалось загрузить данные — обновите страницу.';
     return;
   }
   renderAll();
@@ -7300,7 +7096,6 @@ function boot(){
   requestAnimationFrame(moveInk);
   setTimeout(moveInk, 400);
   document.fonts?.ready.then(moveInk);
-  loadLive({silent:true});
 }
 boot();
 </script>

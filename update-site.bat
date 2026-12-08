@@ -5,10 +5,10 @@ cd /d "%~dp0"
 echo Забираю последнюю версию сайта с GitHub...
 git pull --rebase --autostash || goto :fail
 
-echo Загружаю данные из Google Таблицы...
+echo Пересчитываю рейтинги...
 python update-data.py || goto :fail
 
-git add assets/data.js index.html
+git add data assets/data.js index.html
 git diff --cached --quiet
 if %errorlevel%==0 (
   echo Данные не изменились — публиковать нечего.
