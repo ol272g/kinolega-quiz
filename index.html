@@ -3133,7 +3133,7 @@ footer.site-footer .wrap{display:block}
             <li class="howto__step">
               <span class="howto__n" aria-hidden="true">2</span>
               <h3>Пакетный рейтинг</h3>
-              <p>Вопросы в пакете одинаковые, поэтому сравниваются все игроки пакета — даже те, кто не сидел за одним столом. Турнирные сезоны тоже идут сюда: по игровому рейтингу турнира (fОчки) и с двойным весом.</p>
+              <p>Вопросы в пакете одинаковые, поэтому сравниваются все игроки пакета — даже те, кто не сидел за одним столом. Кто играет пакет позже, сравнивается со всеми, кто сыграл его раньше. Турнирные сезоны тоже идут сюда: по игровому рейтингу турнира (fОчки) и с двойным весом.</p>
             </li>
             <li class="howto__step">
               <span class="howto__n" aria-hidden="true">3</span>
@@ -3144,7 +3144,7 @@ footer.site-footer .wrap{display:block}
             <li class="howto__step">
               <span class="howto__n" aria-hidden="true">4</span>
               <h3>Штраф за пропуски</h3>
-              <p>Пропуски считаются среди последних 10 событий — пакетов и турнирных сезонов. От трёх пропусков рейтинг в таблице снижается: от −1% до −5,2%. Сыграли снова — штраф уменьшается.</p>
+              <p>Пропуски считаются среди последних 10 событий — пакетов и турнирных сезонов. Самый новый пакет ещё не в счёт: пропуск засчитывается, когда появляется следующий. От трёх пропусков рейтинг в таблице снижается: от −1% до −5,2%. Сыграли снова — штраф уменьшается.</p>
               <span class="howto__f">Рейтинг ÷ (0,0001·x² + 0,0052·x + 0,9934)</span>
             </li>
           </ol>
@@ -3303,7 +3303,7 @@ footer.site-footer .wrap{display:block}
     <div class="modal__body" id="modalBody"></div>
   </div>
 </div>
-<script src="assets/data.js?v=202612082135"></script>
+<script src="assets/data.js?v=202612082144"></script>
 <script src="assets/packs.js?v=1"></script>
 <script>
 /* ============================================================
@@ -3394,7 +3394,7 @@ const seasonDeltaHTML = (before, after, last) => last ? deltaHTML(before, after)
   : '<span class="delta delta--none" title="Рейтинг турнира пересчитывается после последней игры сезона — изменение показано у неё">—</span>';
 
 /* Штраф за пропуски на момент события — так же, как Apps Script (Rating.gs) считает MISSED:
-   окно из 10 последних событий (пакеты — по дате первой игры, сезоны — по дате последней), пропуск — событие без игрока */
+   окно из 10 последних событий (пакеты — по дате первой игры, сезоны — по дате последней), пропуск — событие без игрока; самый новый пакет (DB.open) не считается */
 let penCache = null;
 function penData(){
   if(penCache?.db === DB) return penCache;
@@ -3405,19 +3405,22 @@ function penData(){
     g.players.forEach(p => mark(p.p, g.paket));
   });
   first.forEach((d, k) => ev.push({k, d}));
-  const lastDate = se => se.items.map(i => i.date).filter(Boolean).sort().pop();
-  eventList().filter(se => !se.open).forEach(se => {
-    const d = lastDate(se);
+  eventList().forEach(se => {
+    const dates = se.items.map(i => i.date).filter(Boolean).sort();
+    const d = isCup(se.key) ? dates[0] : dates.pop();   // пакет полуфинала доигрывают и позже — стоит по дате появления
     if(d) ev.push({k:se.key, d});
     se.items.forEach(it => mark(it.p, se.key));
   });
-  ev.sort((a, b) => a.d.localeCompare(b.d));
-  const idx = new Map(ev.map((e, i) => [e.k, i]));
-  eventList().filter(se => se.open).forEach(se => {   // штраф на нём — тот же, что после предыдущего события
-    const i = ev.filter(e => e.d <= lastDate(se)).length - 1;
-    if(i >= 0) idx.set(se.key, i);
+  // самый новый пакет пропуском пока не считается — только когда появится следующий
+  const fresh = new Set(DB.open || []);
+  const waiting = ev.filter(e => fresh.has(e.k));
+  const done = ev.filter(e => !fresh.has(e.k)).sort((a, b) => a.d.localeCompare(b.d));
+  const idx = new Map(done.map((e, i) => [e.k, i]));
+  waiting.forEach(e => {   // штраф на нём — тот же, что после предыдущего события
+    const i = done.filter(o => o.d <= e.d).length - 1;
+    if(i >= 0) idx.set(e.k, i);
   });
-  penCache = {db:DB, ev, idx, played, rating:new Map(DB.rating.map(r => [r.p, r]))};
+  penCache = {db:DB, ev:done, idx, played, rating:new Map(DB.rating.map(r => [r.p, r]))};
   return penCache;
 }
 function missAt(name, key){

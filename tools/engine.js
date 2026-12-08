@@ -118,10 +118,20 @@ function compute({ root = ROOT, games = loadGames(path.join(root, 'data', 'games
   };
   const Logger = { log() {} };
   const names = Object.keys(raw).filter(n => SEASON.test(n) || n.startsWith('Плейофф_'));
-  // пакет, который ещё играют: участникам он идёт в рейтинг сразу, а пропуск остальным — после закрытия
-  const open = [...events].filter(([, list]) => !list.some(g => g.closes)).map(([name]) => name);
-  const formula = (file, fn) => new Function('SpreadsheetApp', 'Logger', 'TOURNAMENT_EVENTS', 'OPEN_EVENTS',
-    fs.readFileSync(path.join(__dirname, 'formulas', file), 'utf8') + `\nreturn ${fn};`)(SpreadsheetApp, Logger, names, open);
+  // когда появился каждый пакет (первая игра). Самый новый участникам идёт в рейтинг сразу,
+  // а пропуском остальным станет, когда появится следующий
+  const appeared = {};
+  const saw = (name, date) => {
+    const [d, m, y] = String(date).split('.').map(Number);
+    const t = new Date(y, m - 1, d).getTime();
+    if (name && !isNaN(t) && !(appeared[name] <= t)) appeared[name] = t;
+  };
+  for (const r of raw['KinOlega_игрыG'].slice(1)) saw(r[15], r[17]);
+  for (const n of names) for (const r of raw[n].slice(1)) saw(n, r[0]);
+  const newest = Math.max(...Object.values(appeared));
+  const open = Object.keys(appeared).filter(n => appeared[n] === newest);
+  const formula = (file, fn) => new Function('SpreadsheetApp', 'Logger', 'TOURNAMENT_EVENTS', 'OPEN_EVENTS', 'APPEARED',
+    fs.readFileSync(path.join(__dirname, 'formulas', file), 'utf8') + `\nreturn ${fn};`)(SpreadsheetApp, Logger, names, open, appeared);
   formula('glicko.gs', 'updateGlickoRatings')();
   formula('rating.gs', 'updatePlayerRatings')();
   formula('tournament.gs', 'calculateTournamentRating')();

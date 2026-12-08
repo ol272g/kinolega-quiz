@@ -147,8 +147,6 @@ def build():
     order = lambda n: (int(SEASON_RE.match(n).group(2)), SEASON_NAMES.index(SEASON_RE.match(n).group(1)))
     seasons = [event_block(n, n.replace("_", " ")) for n in sorted(filter(SEASON_RE.match, SHEETS), key=order)]
     cup = [event_block(n, "Пакет полуфинала " + n.split("_")[1]) for n in sorted(SHEETS) if n.startswith("Плейофф_")]
-    for c_ in cup:
-        c_["open"] = c_["key"] in engine["open"]
 
     # --- общий рейтинг до/после турнирного сезона (лист пишет Apps Script) ---
     season_rating = {}
@@ -167,7 +165,7 @@ def build():
     with io.open("data/schedule.json", encoding="utf-8") as f:
         schedule = json.load(f)
 
-    return {"updated": datetime.date.today().isoformat(), "games": games,
+    return {"updated": datetime.date.today().isoformat(), "open": engine["open"], "games": games,
             "rating": rating, "histCols": hist_cols, "year": year, "seasons": seasons,
             "seasonRating": season_rating, "schedule": schedule,
             "cup": cup, "playoff": engine["playoff"]}

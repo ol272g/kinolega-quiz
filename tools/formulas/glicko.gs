@@ -211,13 +211,26 @@ function calculateRatings(levelData, statsType, tempStats, ratingOf, opts) {
     }
   }
 
+  // opts.earlier — кто сыграл этот пакет раньше: { игрок: { points, rating, rd, volatility } на момент той игры }.
+  // С ними сравниваются нынешние участники, а их собственные рейтинги задним числом не меняются.
+  const earlier = opts.earlier || {};
+  const current = new Set(Object.keys(pointsMap));
+  const isEarlier = p => !current.has(p);
+  if (current.size) {
+    for (let name in earlier) if (isEarlier(name)) pointsMap[name] = earlier[name].points;
+  }
+
   const players = Object.keys(pointsMap);
   if (players.length < 2) return {};
 
   const ratings = {};
-  for (let player of players) ratings[player] = ratingOf(player);
+  const stat = {};
+  for (let player of players) {
+    ratings[player] = isEarlier(player) ? earlier[player].rating : ratingOf(player);
+    stat[player] = isEarlier(player) ? earlier[player] : stats[player];
+  }
 
-  const pairs = getAllPairs(players);
+  const pairs = getAllPairs(players).filter(pair => current.has(pair[0]) || current.has(pair[1]));
   const results = {};
 
   for (let pair of pairs) {
@@ -227,8 +240,8 @@ function calculateRatings(levelData, statsType, tempStats, ratingOf, opts) {
     const s1 = 1 / (1 + Math.exp(-alpha * (pts1 - pts2)));
     const s2 = 1 / (1 + Math.exp(-alpha * (pts2 - pts1)));
 
-    const [r1, rd1, v1, e1] = glicko2Update(ratings[p1], stats[p1].rd, stats[p1].volatility, ratings[p2], stats[p2].rd, s1);
-    const [r2, rd2, v2, e2] = glicko2Update(ratings[p2], stats[p2].rd, stats[p2].volatility, ratings[p1], stats[p1].rd, s2);
+    const [r1, rd1, v1, e1] = glicko2Update(ratings[p1], stat[p1].rd, stat[p1].volatility, ratings[p2], stat[p2].rd, s1);
+    const [r2, rd2, v2, e2] = glicko2Update(ratings[p2], stat[p2].rd, stat[p2].volatility, ratings[p1], stat[p1].rd, s2);
 
     if (!results[p1]) results[p1] = { ratings: {}, rds: [], volatilities: [], points: pts1, expectedScores: {}, scores: {} };
     if (!results[p2]) results[p2] = { ratings: {}, rds: [], volatilities: [], points: pts2, expectedScores: {}, scores: {} };
@@ -248,6 +261,7 @@ function calculateRatings(levelData, statsType, tempStats, ratingOf, opts) {
 
   const averagedResults = {};
   for (let player in results) {
+    if (!current.has(player)) continue;
     const res = results[player];
     const weights = calculateWeights(players, ratings, player);
     let avgRating = 0, avgExpected = 0, avgScore = 0;
@@ -452,6 +466,8 @@ function updateGlickoRatings() {
   }
 
   let nextSeason = 0;
+  // Пакет → результаты всех, кто его уже сыграл: опоздавшие сравниваются и с ними, а не только между собой
+  const playedBefore = {};
 
   for (let pkg of allPackages) {
     const packageName = pkg[0][COL.PACKAGE];
@@ -498,7 +514,20 @@ function updateGlickoRatings() {
         }
       };
     }
+    const seenInPack = playedBefore[packageName] || (playedBefore[packageName] = {});
+    pkgOpts.earlier = seenInPack;
     const packageResults = calculateRatings(pkg, 'package', tempPlayerStats, p => lastOf(last.pkg, p), pkgOpts);
+
+    // запоминаем результат и состояние игрока ДО этого пакета — до того, как оно обновится ниже
+    const pointsOfRow = pkgOpts.pointsOf || (row => parseFloat(row[COL.POINTS]));
+    const mine = {};
+    for (let row of pkg) {
+      const player = row[COL.PLAYER], points = pointsOfRow(row);
+      if (!player || isNaN(points)) continue;
+      mine[player] = { points: (mine[player] ? mine[player].points : 0) + points, rating: lastOf(last.pkg, player),
+        rd: tempPlayerStats.package[player].rd, volatility: tempPlayerStats.package[player].volatility };
+    }
+    Object.assign(seenInPack, mine);
 
     for (let row of pkg) {
       const player = row[COL.PLAYER];
