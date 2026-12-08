@@ -3459,8 +3459,11 @@ function missAt(name, key){
   for(let k = Math.max(0, i - 9); k <= i; k++) if(isMiss(name, list[k].k, true)) m++;
   return m;
 }
+// «до игры» штраф берётся на событие, стоящее прямо перед этим, а не на прошлую игру человека:
+// иначе пропуски между играми приписываются новой игре (победил, а стрелка вниз)
+const beforeEvent = (name, key) => { const list = penList(name), i = list.findIndex(e => e.k === key); return i > 0 ? list[i - 1].k : key; };
 const withPenalty = (v, name, key) => v == null ? null : v / missFactor(missAt(name, key));
-// рейтинг до и после игры со штрафом: «после» — на момент этого события, «до» — после предыдущей игры игрока (первая игра — старт без штрафа)
+// рейтинг до и после игры со штрафом: «после» — на момент этого события, «до» — прямо перед ним (первая игра — старт без штрафа)
 function ratingPair(g, p){
   const key = g.tour ? g.season : g.paket;
   const after = withPenalty(p.nr, p.p, key);
@@ -3473,7 +3476,7 @@ function ratingPair(g, p){
     const h = histSorted(penData().rating.get(p.p)), i = h.findIndex(x => x.paket === key);
     if(i > 0) prevKey = h[i - 1].paket;
   }
-  return [prevKey ? withPenalty(p.r, p.p, prevKey) : p.r, after];
+  return [prevKey ? withPenalty(p.r, p.p, prevKey === key ? key : beforeEvent(p.p, key)) : p.r, after];
 }
 const rflowHTML = (before, after) => before == null || after == null ? '<span class="tmuted">—</span>'
   : `<span class="rflow"><span class="rflow__b">${n0(before)}</span><svg class="rflow__arr" width="13" height="13" aria-hidden="true"><use href="#i-arrow"/></svg><b class="rflow__a">${n0(after)}</b></span>`;
@@ -3622,7 +3625,7 @@ function lastStepPair(r){
   }
   if(!pair){   // подробностей события нет — берём округлённые значения из листа Rating
     raw = [h[h.length - 2].r, h[h.length - 1].r];
-    pair = [withPenalty(raw[0], r.p, prevKey), withPenalty(raw[1], r.p, key)];
+    pair = [withPenalty(raw[0], r.p, beforeEvent(r.p, key)), withPenalty(raw[1], r.p, key)];
   }
   return {key, prevKey, before:pair[0], after:pair[1], rawBefore:raw?.[0], rawAfter:raw?.[1]};
 }
@@ -3639,7 +3642,7 @@ function lastStepHTML(r){
     const raw = s.rawAfter - s.rawBefore, pen = d - raw;
     tip += ` Рейтинг без штрафа: ${signed(raw)}.`;
     if(Math.abs(pen) >= .5){
-      const m0 = missAt(r.p, s.prevKey), m1 = missAt(r.p, s.key), p0 = missPct(m0), p1 = missPct(m1);
+      const m0 = missAt(r.p, beforeEvent(r.p, s.key)), m1 = missAt(r.p, s.key), p0 = missPct(m0), p1 = missPct(m1);
       tip += ` Штраф за пропуски: ${nf1.format(p0)}% → ${nf1.format(p1)}% (пропусков было ${m0}, стало ${m1}), это ${signed(pen)}.`;
     }
     tip += ` Итого на сайте: ${signed(d)}.`;
