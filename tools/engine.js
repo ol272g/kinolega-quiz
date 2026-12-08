@@ -122,17 +122,23 @@ function compute({ root = ROOT, games = loadGames(path.join(root, 'data', 'games
   // когда появился каждый пакет (первая игра). Самый новый участникам идёт в рейтинг сразу,
   // а пропуском остальным станет, когда появится следующий
   const appeared = {};
-  const saw = (name, date) => {
+  const joined = {};   // когда игрок сыграл впервые
+  const latest = {};   // и когда в последний раз
+  const saw = (name, date, player) => {
     const [d, m, y] = String(date).split('.').map(Number);
     const t = new Date(y, m - 1, d).getTime();
-    if (name && !isNaN(t) && !(appeared[name] <= t)) appeared[name] = t;
+    if (isNaN(t)) return;
+    if (name && !(appeared[name] <= t)) appeared[name] = t;
+    const p = String(player || '').trim();
+    if (p && !(joined[p] <= t)) joined[p] = t;
+    if (p && !(latest[p] >= t)) latest[p] = t;
   };
-  for (const r of raw['KinOlega_игрыG'].slice(1)) saw(r[15], r[17]);
-  for (const n of names) for (const r of raw[n].slice(1)) saw(n, r[0]);
+  for (const r of raw['KinOlega_игрыG'].slice(1)) saw(r[15], r[17], r[0]);
+  for (const n of names) for (const r of raw[n].slice(1)) saw(n, r[0], r[3]);
   const newest = Math.max(...Object.values(appeared));
   const open = Object.keys(appeared).filter(n => appeared[n] === newest);
-  const formula = (file, fn) => new Function('SpreadsheetApp', 'Logger', 'TOURNAMENT_EVENTS', 'OPEN_EVENTS', 'APPEARED',
-    fs.readFileSync(path.join(__dirname, 'formulas', file), 'utf8') + `\nreturn ${fn};`)(SpreadsheetApp, Logger, names, open, appeared);
+  const formula = (file, fn) => new Function('SpreadsheetApp', 'Logger', 'TOURNAMENT_EVENTS', 'OPEN_EVENTS', 'APPEARED', 'JOINED', 'LATEST',
+    fs.readFileSync(path.join(__dirname, 'formulas', file), 'utf8') + `\nreturn ${fn};`)(SpreadsheetApp, Logger, names, open, appeared, joined, latest);
   formula('glicko.gs', 'updateGlickoRatings')();
   formula('rating.gs', 'updatePlayerRatings')();
   const years = [...new Set(['2026', ...names.filter(n => SEASON.test(n)).map(n => n.split('_')[1])])].sort();

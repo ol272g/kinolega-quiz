@@ -327,16 +327,21 @@ function updatePlayerRatings() {
   // DECAY: снижение рейтинга за пропуски среди последних MISSED_WINDOW событий (пакеты + сезоны, по времени).
   // Самый новый пакет (OPEN_EVENTS): кто сыграл — участие засчитано сразу, кто не сыграл — пропуск только когда появится следующий.
   // Пакет полуфинала стоит в ряду по дате появления: его могут доигрывать и намного позже.
+  // Что вышло до первой игры человека (APPEARED раньше JOINED), в пропуски не идёт — пока человек играет:
+  // хотя бы одна игра с тех пор, как вышло третье с конца событие. Давно не играл — считается всё, как у остальных.
   let events = uniquePackages.map(pkg => ({ name: pkg, season: false, time: packageFirstGame[pkg] !== undefined ? packageFirstGame[pkg] : 0 }))
     .concat(Object.keys(seasonPlayers).map(season => ({ name: season, season: true,
       time: /^(Плейофф|Финал)_/.test(season) ? APPEARED[season] : seasonClose[season] })))
     .sort((a, b) => a.time - b.time);
   const took = (player, e) => e.season ? seasonPlayers[e.name].has(player) : playerData[player].participatedPackages.has(e.name);
 
+  const activeSince = events.map(e => APPEARED[e.name]).sort((a, b) => a - b).slice(-3)[0];
+
   uniquePlayers.forEach(player => {
+    let active = LATEST[player] >= activeSince;
     let mine = events.filter(e => !OPEN_EVENTS.includes(e.name) || took(player, e));
     let recentEvents = MISSED_WINDOW > 0 ? mine.slice(-MISSED_WINDOW) : mine;
-    let missed = recentEvents.filter(e => !took(player, e)).length;
+    let missed = recentEvents.filter(e => !took(player, e) && !(active && APPEARED[e.name] < JOINED[player])).length;
     playerData[player].missedPackages = missed;
 
     playerData[player].decayedRating = (playerData[player].lastRating || 0) * (1 - missShare(missed));

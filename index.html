@@ -3154,7 +3154,7 @@ footer.site-footer .wrap{display:block}
             <li class="howto__step">
               <span class="howto__n" aria-hidden="true">4</span>
               <h3>Штраф за пропуски</h3>
-              <p>Пропуски считаются среди последних 10 событий — пакетов и турнирных сезонов. Самый новый пакет: сыграли — участие засчитано сразу, не сыграли — пропуск появится, только когда выйдет следующий. От трёх пропусков рейтинг в таблице снижается: за 3–5 пропусков на 1–2%, дальше ещё по 2% за каждый, до −12%. Сыграли снова — штраф уменьшается.</p>
+              <p>Пропуски считаются среди последних 10 событий — пакетов и турнирных сезонов. Самый новый пакет: сыграли — участие засчитано сразу, не сыграли — пропуск появится, только когда выйдет следующий. Новичкам то, что вышло до их первой игры, не считается — пока они играют: хотя бы раз с тех пор, как вышло третье с конца событие. От трёх пропусков рейтинг в таблице снижается: за 3–5 пропусков на 1–2%, дальше ещё по 2% за каждый, до −12%. Сыграли снова — штраф уменьшается.</p>
               <span class="howto__f">пропусков 3 → −1% · 5 → −2% · 6 → −4% · 8 → −8% · 10 → −12%</span>
             </li>
           </ol>
@@ -3313,7 +3313,7 @@ footer.site-footer .wrap{display:block}
     <div class="modal__body" id="modalBody"></div>
   </div>
 </div>
-<script src="assets/data.js?v=202612082223"></script>
+<script src="assets/data.js?v=202612082257"></script>
 <script src="assets/packs.js?v=1"></script>
 <script>
 /* ============================================================
@@ -3414,25 +3414,28 @@ const seasonDeltaHTML = (before, after, last) => last ? deltaHTML(before, after)
   : '<span class="delta delta--none" title="Рейтинг турнира пересчитывается после последней игры сезона — изменение показано у неё">—</span>';
 
 /* Штраф за пропуски на момент события — так же, как Apps Script (Rating.gs) считает MISSED:
-   окно из 10 последних событий (пакеты — по дате первой игры, сезоны — по дате последней), пропуск — событие без игрока; самый новый пакет (DB.open) в пропуск не идёт, а сыгранный засчитывается сразу */
+   окно из 10 последних событий (пакеты — по дате первой игры, сезоны — по дате последней), пропуск — событие без игрока; самый новый пакет (DB.open) в пропуск не идёт, а сыгранный засчитывается сразу; вышедшее до первой игры человека — тоже не пропуск, пока он играет (isActive) */
 let penCache = null;
 function penData(){
   if(penCache?.db === DB) return penCache;
-  const first = new Map(), ev = [], played = new Map();
+  const first = new Map(), ev = [], played = new Map(), start = new Map(), joined = new Map(), latest = new Map();
   const mark = (name, key) => { if(!played.has(name)) played.set(name, new Set()); played.get(name).add(key); };
+  const saw = (map, key, d) => { if(d && !(map.get(key) <= d)) map.set(key, d); };   // самая ранняя дата
+  const join = (name, d) => { saw(joined, name, d); if(d && !(latest.get(name) >= d)) latest.set(name, d); };   // первая и последняя игра
   DB.games.forEach(g => {
-    if(g.date && !(first.get(g.paket) <= g.date)) first.set(g.paket, g.date);
-    g.players.forEach(p => mark(p.p, g.paket));
+    saw(first, g.paket, g.date);
+    saw(start, g.paket, g.date);
+    g.players.forEach(p => { mark(p.p, g.paket); join(p.p, g.date); });
   });
   first.forEach((d, k) => ev.push({k, d}));
   eventList().forEach(se => {
     const dates = se.items.map(i => i.date).filter(Boolean).sort();
     const d = isCup(se.key) ? dates[0] : dates.pop();   // пакет полуфинала доигрывают и позже — стоит по дате появления
     if(d) ev.push({k:se.key, d});
-    se.items.forEach(it => mark(it.p, se.key));
+    se.items.forEach(it => { mark(it.p, se.key); join(it.p, it.date); saw(start, se.key, it.date); });
   });
   ev.sort((a, b) => a.d.localeCompare(b.d));
-  penCache = {db:DB, ev, fresh:new Set(DB.open || []), date:new Map(ev.map(e => [e.k, e.d])), played,
+  penCache = {db:DB, ev, fresh:new Set(DB.open || []), date:new Map(ev.map(e => [e.k, e.d])), played, start, joined, latest, activeSince:[...start.values()].sort().slice(-3)[0],
     rating:new Map(DB.rating.map(r => [r.p, r]))};
   return penCache;
 }
@@ -3441,14 +3444,19 @@ function penList(name){
   const c = penData(), mine = c.played.get(name) || new Set();
   return c.ev.filter(e => !c.fresh.has(e.k) || mine.has(e.k));
 }
+// вышло до первой игры человека — в пропуски не идёт, пока он играет: хотя бы раз с выхода третьего с конца события
+const beforeJoin = (name, key) => { const c = penData(); return c.start.get(key) < c.joined.get(name); };
+const isActive = name => { const c = penData(); return c.latest.get(name) >= c.activeSince; };
+// active: по умолчанию — играет ли сейчас; для прошлых событий и «после следующей игры» передаём true
+const isMiss = (name, key, active = isActive(name)) => !penData().played.get(name)?.has(key) && !(active && beforeJoin(name, key));
 function missAt(name, key){
   const c = penData(), d = c.date.get(key);
   if(d == null) return 0;
-  const list = penList(name), mine = c.played.get(name) || new Set();
+  const list = penList(name);
   let i = list.findIndex(e => e.k === key);
   if(i < 0) i = list.filter(e => e.d <= d).length - 1;   // новый пакет не сыгран — штраф как после предыдущего события
   let m = 0;
-  for(let k = Math.max(0, i - 9); k <= i; k++) if(!mine.has(list[k].k)) m++;
+  for(let k = Math.max(0, i - 9); k <= i; k++) if(isMiss(name, list[k].k, true)) m++;
   return m;
 }
 const withPenalty = (v, name, key) => v == null ? null : v / missFactor(missAt(name, key));
@@ -3731,14 +3739,15 @@ const missLost = r => r?.r != null && r.miss > 2 ? r.r * (missFactor(r.miss) - 1
 function penaltyHTML(name, r){
   if(r?.r == null || r.miss == null) return '';
   const meter = `<span class="pen__meter" role="img" aria-label="Пропущено ${r.miss} из 10">${Array.from({length:10}, (_, i) => `<i${i < r.miss ? ' class="is-miss"' : ''}></i>`).join('')}</span>`;
-  if(!(r.miss > 2)) return `<div class="pen pen--ok">${meter}<p class="pen__txt"><b>Штрафа за пропуски нет.</b> Пропущено ${r.miss} из последних 10 событий, штраф начинается с трёх.</p></div>`;
-  const mine = penData().played.get(name) || new Set();
-  const next = penList(name).slice(-9).filter(e => !mine.has(e.k)).length;   // окно после ещё одного сыгранного пакета
+  const newbie = !penList(name).slice(-10).some(e => beforeJoin(name, e.k)) ? ''
+    : isActive(name) ? ' Вышедшее до первой игры не считается.' : ' Игр давно не было, поэтому считается и вышедшее до первой игры.';
+  if(!(r.miss > 2)) return `<div class="pen pen--ok">${meter}<p class="pen__txt"><b>Штрафа за пропуски нет.</b> Пропущено ${r.miss} из последних 10 событий, штраф начинается с трёх.${newbie}</p></div>`;
+  const next = penList(name).slice(-9).filter(e => isMiss(name, e.k, true)).length;   // окно после ещё одного сыгранного пакета
   const raw = r.r * missFactor(r.miss), back = raw / missFactor(next) - r.r;
   return `<div class="pen">
       <p class="pen__big">−${n0(missLost(r))}</p>
       <div class="pen__txt">${meter}
-        <p><b>Столько сейчас снято за пропуски: −${nf1.format(missPct(r.miss))}%.</b> Пропущено ${r.miss} из последних 10 событий. Без штрафа было бы ${n0(raw)}, в таблице ${n0(r.r)}.</p>
+        <p><b>Столько сейчас снято за пропуски: −${nf1.format(missPct(r.miss))}%.</b> Пропущено ${r.miss} из последних 10 событий.${newbie} Без штрафа было бы ${n0(raw)}, в таблице ${n0(r.r)}.</p>
         <p>${back >= .5 ? `Следующий сыгранный новый пакет вернёт <b class="pen__back">+${n0(back)}</b>.` : 'Следующий пакет штраф не уменьшит: вместе с ним из расчёта выйдет сыгранное событие.'}</p>
       </div>
     </div>`;
@@ -4982,7 +4991,7 @@ function badgesHTML(name, r, played, hist){
   if(top > 0 && played.some(x => !x.season && x.me.pts === top)) out.push(['i-star', 'Рекорд очков за игру']);
   tourYears().forEach(y => { const all = ySeasons(y);   // значок — за год, в котором сыграны все четыре сезона
     if(all.length === 4 && all.every(se => se.items.some(i => i.p === name))) out.push(['i-calendar', `Все сезоны турнира ${y}`, 'teal']); });
-  if(r && r.miss === 0) out.push(['i-calendar', 'Без пропусков', 'teal']);
+  if(r && r.miss === 0 && penList(name).slice(-10).every(e => penData().played.get(name)?.has(e.k))) out.push(['i-calendar', 'Без пропусков', 'teal']);
   if(played.length >= 20) out.push(['i-ticket', `${played.length} игр в архиве`]);
   else if(played.length >= 10) out.push(['i-ticket', '10+ игр']);
   if(hist.length >= 3 && hist[hist.length - 1].r >= Math.max(...hist.map(h => h.r)) - .5) out.push(['i-chart', 'На пике рейтинга', 'teal']);
@@ -5003,18 +5012,19 @@ function participationHTML(name, played, r){
   const fresh = new Set(DB.open || []);
   const events = all.filter(e => playedSet.has(e) || !fresh.has(e));   // самый новый пакет пропуском ещё не считается
   if(!events.length) return '';
-  const first = events.findIndex(e => playedSet.has(e));
+  const before = new Set(events.filter(e => !playedSet.has(e) && beforeJoin(name, e)));
+  const early = isActive(name) ? before : new Set();   // что из этого не идёт в пропуски
   const recent = new Set(penList(name).slice(-MISS_WINDOW).map(e => e.k));
   const recentList = events.filter(e => recent.has(e));
-  const recentMissed = recentList.filter(e => !playedSet.has(e)).length;
+  const recentMissed = recentList.filter(e => !playedSet.has(e) && !early.has(e)).length;
   const showWindow = r?.miss != null && r.miss === recentMissed;   // подчёркиваем окно, только если оно совпадает с MISSED из таблицы
-  const missed = events.filter(e => !playedSet.has(e));
+  const missed = events.filter(e => !playedSet.has(e) && !early.has(e));
   const short = e => isCup(e) ? cupShort(e) : SEASON_COL.test(e) ? e.split('_')[0] : e.replace('KinOlega', '');
   const full = e => isCup(e) ? cupName(e) : SEASON_COL.test(e) ? 'Турнир · ' + e.replace('_', ' ') : e;
-  const chips = events.map((e, i) => {
+  const chips = events.map(e => {
     const on = playedSet.has(e);
-    const cls = ['ev', on ? 'ev--on' : 'ev--off', SEASON_COL.test(e) ? 'ev--season' : '', first >= 0 && i < first ? 'ev--before' : '', showWindow && recent.has(e) ? 'ev--recent' : ''].filter(Boolean).join(' ');
-    const state = on ? 'играл' : (first >= 0 && i < first ? 'не играл — ещё не пришёл' : 'не играл');
+    const cls = ['ev', on ? 'ev--on' : 'ev--off', SEASON_COL.test(e) ? 'ev--season' : '', before.has(e) ? 'ev--before' : '', showWindow && recent.has(e) ? 'ev--recent' : ''].filter(Boolean).join(' ');
+    const state = on ? 'играл' : (early.has(e) ? 'вышел до первой игры, в пропуски не идёт' : 'не играл');
     return `<li class="${cls}" title="${esc(full(e))} — ${state}"><span class="sr-only">${esc(full(e))} — ${state}</span><span aria-hidden="true">${esc(short(e))}</span></li>`;
   }).join('');
   const list = missed.length && missed.length <= 8 ? `: ${missed.map(e => esc(full(e))).join(', ')}` : '';
@@ -5024,10 +5034,10 @@ function participationHTML(name, played, r){
   return `<section class="miss" aria-label="Участие в пакетах и турнире">
       <div class="miss__head">
         <p class="field__label" style="margin:0">Участие · пакеты и турнир</p>
-        <span class="miss__sum">Сыграно <b>${events.length - missed.length}</b> из <b>${events.length}</b>${missed.length ? ` · не играл <b>${missed.length}</b>${list}` : ' · без единого пропуска'}</span>
+        <span class="miss__sum">Сыграно <b>${events.length - early.size - missed.length}</b> из <b>${events.length - early.size}</b>${missed.length ? ` · не играл <b>${missed.length}</b>${list}` : ' · без единого пропуска'}</span>
       </div>
       <ul class="evs">${chips}</ul>
-      <p class="miss__legend"><i class="ev-key ev-key--on"></i>играл <i class="ev-key ev-key--season"></i>турнир <i class="ev-key ev-key--off"></i>не играл${first > 0 ? ' <i class="ev-key ev-key--before"></i>до первой игры' : ''}</p>
+      <p class="miss__legend"><i class="ev-key ev-key--on"></i>играл <i class="ev-key ev-key--season"></i>турнир <i class="ev-key ev-key--off"></i>не играл${before.size ? ` <i class="ev-key ev-key--before"></i>до первой игры${early.size ? ' — не в счёт' : ''}` : ''}</p>
       ${note ? `<p class="miss__note">${note}</p>` : ''}
     </section>`;
 }
